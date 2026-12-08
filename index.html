@@ -2725,23 +2725,33 @@ function drawMoveRoute(dragging) {
     const airborneHeight = route.airborne
       ? 0.82 + Math.max(0, Math.max(...points.map(point => point.y)) - Math.min(points[0].y, points.at(-1).y))
       : 0;
-    routeLine.userData.path = { points, airborneHeight, inks: drawRouteStroke(route, points, airborneHeight) };
+    const previous = routeLine.userData.path;
+    const startedAt = previous?.route === route ? previous.startedAt : elapsed;
+    routeLine.userData.path = { route, points, airborneHeight, startedAt, inks: drawRouteStroke(route, points, airborneHeight) };
     shownRoute = route;
   }
-  const { points, airborneHeight, inks } = routeLine.userData.path;
+  const { points, airborneHeight, inks, startedAt } = routeLine.userData.path;
   const progress = moveAnimation ? Math.min(1, moveAnimation.elapsed / moveAnimation.duration) : 0;
   const canAnimate = appearance.animateMoves && !reduceBoardMotion.matches;
+  const travelTime = Math.min(2.2, 0.68 + 0.19 * (points.length - 1));
+  const age = elapsed - startedAt;
+  const pass = Math.min(1, (age % (travelTime + 0.22)) / travelTime);
   const directionPosition = moveAnimation ? Math.min(0.9, progress + 0.14) :
-    canAnimate ? 0.12 + (elapsed % 1.35) / 1.35 * 0.76 : 0.76;
+    canAnimate ? 0.1 + pass * 0.8 : 0.76;
+  const envelope = moveAnimation ? 1 - THREE.MathUtils.smoothstep(progress, 0.72, 1) :
+    canAnimate ? THREE.MathUtils.smoothstep(pass, 0, 0.11) *
+      (1 - THREE.MathUtils.smoothstep(pass, 0.82, 1)) : 1;
+  routeOrb.visible = envelope > 0.02;
   routePoint(points, airborneHeight, directionPosition, routeOrb.position);
   routeOrb.position.y += 0.41;
   const ink = inks[Math.round(directionPosition * (inks.length - 1))];
   const [halo, border, core] = routeOrb.children;
-  const pulse = canAnimate ? 0.5 + 0.5 * Math.sin(elapsed * 10) : 0.5;
-  routeOrb.scale.setScalar(0.94 + 0.18 * pulse);
+  const pulse = canAnimate ? 0.5 + 0.5 * Math.sin(age * 8) : 0.5;
+  routeOrb.scale.setScalar(envelope * (0.96 + 0.12 * pulse));
   halo.material.color.copy(ink.color.color);
   halo.material.opacity = PALETTE.mode === 'dark'
-    ? Math.sqrt(appearance.glow / 100) * (0.5 + 0.35 * pulse) : 0.24 + 0.12 * pulse;
+    ? envelope * Math.sqrt(appearance.glow / 100) * (0.5 + 0.35 * pulse)
+    : envelope * (0.24 + 0.12 * pulse);
   border.material = ink.contrast;
   core.material = ink.color;
   if (!movingTile?.visible) return;
