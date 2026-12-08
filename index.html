@@ -8,6 +8,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
   canvas { display: block; }
+  body > canvas:focus { outline: none; }
   #hud { position: fixed; inset: 16px 20px auto 20px; display: flex; justify-content: space-between; font-size: 20px; pointer-events: none; }
   .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); }
   .screen.show { display: grid; }
@@ -69,8 +70,7 @@
   #help > div { box-sizing: border-box; width: min(840px, calc(100vw - 24px)); max-width: none; max-height: 92dvh;
     overflow: auto; overscroll-behavior: contain; text-align: left; padding: clamp(14px, 3.4vw, 26px); background: var(--background); }
   #help > div:focus { outline: none; }
-  .rules-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center;
-    justify-content: space-between; gap: 10px; padding-bottom: 4px; background: var(--background); }
+  .rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 4px; }
   #help h1 { font-size: clamp(25px, 4vw, 37px); margin: 0; }
   .rules-intro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
   .rule-card { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: 9px;
@@ -175,6 +175,10 @@
   #hex-labels .coordinate-badge { z-index: 1; padding: 1px 3px; color: var(--coordinate-ink); background: var(--coordinate-face);
     -webkit-text-stroke: 0; letter-spacing: normal;
     border: 1px solid var(--coordinate-rim); border-radius: 4px; font-size: var(--badge-size, 11px); }
+  .view-controls { position: absolute; top: 62px; right: 20px; display: flex; gap: 4px; }
+  .view-controls .icon-button { width: 32px; height: 32px; }
+  .view-controls .ui-icon { width: 16px; height: 16px; }
+  body.board-panning canvas { cursor: grabbing; }
   @media (max-width: 660px) {
     .turn-panel { top: 62px; }
     .turn-panel #turn { padding-block: 3px; }
@@ -436,6 +440,9 @@
   <symbol id="icon-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
   <symbol id="icon-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
   <symbol id="icon-dark" viewBox="0 0 24 24"><path d="M20.5 15A8.5 8.5 0 0 1 9 3.5 8.5 8.5 0 1 0 20.5 15Z"/></symbol>
+  <symbol id="icon-zoom-in" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+  <symbol id="icon-zoom-out" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="icon-fit-board" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><circle cx="12" cy="12" r="2"/></symbol>
   <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="icon-local" viewBox="0 0 24 24"><path d="m7 4 5 3v6l-5 3-5-3V7Zm10 4 5 3v6l-5 3-5-3v-6Z"/></symbol>
   <symbol id="icon-computer" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><path d="m12 9 3 1.7v3.6L12 16l-3-1.7v-3.6Z"/></symbol>
@@ -445,6 +452,11 @@
   <div id="hex-labels" hidden aria-hidden="true"></div>
   <div class="match-head"><strong>Neon Circuit</strong><div class="head-actions"><button type="button" class="icon-button" id="rules" aria-label="Rules" data-tooltip="Rules"><svg class="ui-icon" aria-hidden="true"><use href="#icon-rules"/></svg></button><button type="button" class="icon-button" data-settings aria-label="Settings" data-tooltip="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg></button></div></div>
   <p id="opening-guide" role="status" hidden></p>
+  <div class="view-controls" role="group" aria-label="Board camera">
+    <button type="button" class="icon-button" data-view-zoom="1.24" aria-label="Zoom out" data-tooltip="Zoom out"><svg class="ui-icon" aria-hidden="true"><use href="#icon-zoom-out"/></svg></button>
+    <button type="button" class="icon-button" data-view-zoom="0.81" aria-label="Zoom in" data-tooltip="Zoom in"><svg class="ui-icon" aria-hidden="true"><use href="#icon-zoom-in"/></svg></button>
+    <button type="button" class="icon-button" id="fit-board" aria-label="Fit board" data-tooltip="Fit board"><svg class="ui-icon" aria-hidden="true"><use href="#icon-fit-board"/></svg></button>
+  </div>
   <section class="turn-panel" aria-label="Turn tracker">
     <div class="turn-heading"><span id="turn-count"></span><span id="turn" role="status"></span></div>
     <span id="core-deadline" title="Your Core must be placed by your fourth turn."></span>
@@ -544,6 +556,8 @@
       <li><kbd>F</kbd> passes when you have no legal move</li>
       <li><kbd>I</kbd> opens reserve info or inspects a pointed-at stack</li>
       <li><kbd>Right-click</kbd> inspects a stack</li>
+      <li><kbd>Scroll</kbd> zooms. <kbd>Middle-drag</kbd> or <kbd>Shift-drag</kbd> pans</li>
+      <li><kbd>Shift + arrows</kbd> pans with the keyboard</li>
       <li><kbd>Esc</kbd> pauses or closes rules</li>
       <li><kbd>M</kbd> toggles sound, <kbd>?</kbd> opens rules</li>
     </ul>
@@ -932,12 +946,14 @@ const saveSlot = mode => mode === 'computer' ? 'computer-state' : 'state';
 const computer = { search: null, wait: 0 };
 let match = fresh(), cursor = '0,0', selection, pendingAction = null, heldBoardCell = null, destinations = [], selectableCells = new Set(), rack = false, rackIndex = 0;
 let notice = '', grid, cursorMesh, markerLayer, pieceLayer;
-let tokenBody, tokenRim, tokenFace, rimHalo, teamDot, glyphs, teamMaterials;
+let tokenBody, tokenRim, tokenFace, coreRim, coreFace, coreAura, rimHalo, teamDot, glyphs, teamMaterials;
 let legalTile, footprintRing, landingRing, selectionOutline, haloGeometry;
 let actionPreview, actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph;
 let actionPreviewOutline, actionPreviewHalo, lastMoveMarker, moveOriginMarker;
 let routeLine, routeStroke, routeOrb, movingTile, moveAnimation, shownRoute, dragRoute, historyReplay, replayBoard, replayHiddenCell;
 let hexLabels = [], coordinateHover = null, coordinatesUseCursor = false;
+let fittedView, manualView;
+const boardTilt = 1.24;
 let legalMaterial, footprintMaterial, landingMaterial, focusMaterial, selectedMaterial, focusHaloMaterial, selectedHaloMaterial;
 let elapsed = 0, reserveInfo = null;
 const reduceBoardMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1279,6 +1295,11 @@ function moveRoute(action) {
     : pieceMoves(match.board, action.from, action.to);
 }
 
+function tileMaterials(tile) {
+  const team = teamMaterials[tile.side];
+  return tile.type === 0 ? team.core : team;
+}
+
 function setMovingTile(tile) {
   if (!movingTile) {
     movingTile = new THREE.Group();
@@ -1288,11 +1309,13 @@ function setMovingTile(tile) {
     movingTile.visible = false;
     scene.add(movingTile);
   }
-  const material = teamMaterials[tile.side];
+  const material = tileMaterials(tile);
   for (const [index, part] of ['body', 'rim', 'face', 'glyph'].entries()) {
     movingTile.children[index].material = material[part];
   }
   movingTile.children[3].geometry = glyphs[tile.type];
+  movingTile.children[2].geometry = tile.type === 0 ? coreFace : tokenFace;
+  movingTile.children[1].geometry = tile.type === 0 ? coreRim : tokenRim;
 }
 
 function playBoardAction(action) {
@@ -1777,7 +1800,7 @@ function inspectStack(cell) {
   if (!stack || stack.length < 2) return false;
   $('stack-title').textContent = 'Stack · ' + stack.length + ' pieces';
   $('stack-list').innerHTML = [...stack].reverse().map((piece, index) => {
-    const material = teamMaterials[piece.side];
+    const material = tileMaterials(piece);
     return `<li><span class="stack-chip" style="--chip-face:#${material.face.color.getHexString()};
       --chip-rim:#${material.rim.color.getHexString()};--chip-ink:#${material.glyph.color.getHexString()}">${symbol(piece.type)}</span>
       <span><strong>${pieces[piece.type].name}</strong><small>${teams[piece.side]} · ${index === 0 ? 'Top' :
@@ -1822,6 +1845,42 @@ function hexRing(inner, outer) {
   const geometry = new THREE.RingGeometry(inner, outer, 6, 1, Math.PI / 6);
   geometry.rotateX(-Math.PI / 2);
   return geometry;
+}
+
+function coreAuraMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { tint: { value: new THREE.Color() }, phase: { value: 0 }, strength: { value: 0 } },
+    vertexShader: `
+      varying vec2 tilePoint;
+      void main() {
+        tilePoint = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 tint;
+      uniform float phase;
+      uniform float strength;
+      varying vec2 tilePoint;
+      void main() {
+        // Fold the angle into one star point and intersect its edge with the ray.
+        float angle = abs(mod(atan(tilePoint.y, tilePoint.x + 0.00001) + 0.523599, 1.047198) - 0.523599);
+        float pulse = sin(phase * 3.14159);
+        float tip = 1.055 + 0.045 * strength * pulse;
+        vec2 valley = 0.84 * vec2(0.8660254, 0.5);
+        vec2 normal = vec2(valley.y, tip - valley.x);
+        float boundary = tip * valley.y / dot(normal, vec2(cos(angle), sin(angle)));
+        float distanceFromEdge = length(tilePoint) - boundary;
+        float fill = 1.0 - smoothstep(-0.022, 0.016, distanceFromEdge);
+        float glow = (1.0 - smoothstep(0.0, 0.08, distanceFromEdge)) * (1.0 - fill);
+        float opacity = (0.49 + 0.16 * strength * pulse) * fill + 0.32 * strength * pulse * glow;
+        gl_FragColor = vec4(tint, opacity);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
 }
 
 function hexHaloTexture() {
@@ -1869,12 +1928,14 @@ function showTeamColor() {
   if (pendingAction) {
     const [x, z] = world(pendingAction.to);
     const tile = actionTile(pendingAction);
-    const material = teamMaterials[tile.side];
+    const material = tileMaterials(tile);
     moveOriginMarker.material.color.copy(material.rim.color);
     actionPreview.position.set(x, height(match.board, pendingAction.to) * stackStep + 0.04, z);
     actionPreviewBody.material = material.body;
     actionPreviewRim.material = material.rim;
+    actionPreviewRim.geometry = tile.type === 0 ? coreRim : tokenRim;
     actionPreviewFace.material = material.face;
+    actionPreviewFace.geometry = tile.type === 0 ? coreFace : tokenFace;
     actionPreviewGlyph.material = material.glyph;
     actionPreviewOutline.material.color.copy(material.rim.color).lerp(contrast, 0.68);
     actionPreviewHalo.material.color.copy(material.rim.color);
@@ -1934,10 +1995,13 @@ function applyAppearance() {
   for (const [index, tile] of colors.tiles.entries()) {
     const material = teamMaterials[index];
     for (const [part, color] of Object.entries(tile)) material[part].color.copy(color);
+    material.core.aura.uniforms.tint.value.copy(tile.rim);
     if (material.halo) {
       material.halo.visible = glow > 0;
       material.halo.opacity = haloStrength * 0.42;
       material.halo.color.copy(tile.rim);
+      material.core.halo.visible = glow > 0;
+      material.core.halo.color.copy(tile.rim);
     }
     for (const [part, surface] of [['face', material.face], ['rim', material.rim], ['ink', material.glyph]]) {
       document.documentElement.style.setProperty(`--demo-team-${index}-${part}`, '#' + surface.color.getHexString());
@@ -2158,6 +2222,9 @@ function build() {
   tokenBody = hex(0.91, 0.31);
   tokenRim = hex(0.89, 0.055);
   tokenFace = hex(0.81, 0.05);
+  coreRim = hex(0.90, 0.075);
+  coreFace = hex(0.755, 0.05);
+  coreAura = new THREE.PlaneGeometry(2.65, 2.65).rotateX(-Math.PI / 2);
   if (dark) rimHalo = new THREE.PlaneGeometry(2.59, 2.59).rotateX(-Math.PI / 2);
   legalTile = new THREE.CircleGeometry(0.986, 6, Math.PI / 6).rotateX(-Math.PI / 2);
   footprintRing = hexRing(0.965, 1.045);
@@ -2177,13 +2244,21 @@ function build() {
   selectedHaloMaterial = new THREE.MeshBasicMaterial({ ...haloOptions, color: PALETTE.yellow });
   glyphs = pieces.map((_, i) => glyphGeometry(i));
   teamDot = hex(0.05, 0.015);
-  teamMaterials = teams.map(() => ({
-    body: new THREE.MeshStandardMaterial({ roughness: 0.48 }),
-    rim: new THREE.MeshBasicMaterial(),
-    halo: dark ? new THREE.MeshBasicMaterial(haloOptions) : null,
-    face: new THREE.MeshBasicMaterial(),
-    glyph: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
-  }));
+  teamMaterials = teams.map(() => {
+    const body = new THREE.MeshStandardMaterial({ roughness: 0.48 });
+    const rim = new THREE.MeshBasicMaterial();
+    const face = new THREE.MeshBasicMaterial();
+    const glyph = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    return {
+      body, rim, face, glyph,
+      halo: dark ? new THREE.MeshBasicMaterial(haloOptions) : null,
+      core: {
+        body, rim, face, glyph,
+        halo: dark ? new THREE.MeshBasicMaterial(haloOptions) : null,
+        aura: coreAuraMaterial(),
+      },
+    };
+  });
   const vertices = [];
   for (let q = -25; q <= 25; q++) {
     for (let r = -25; r <= 25; r++) {
@@ -2323,6 +2398,7 @@ function build() {
         aria-controls="reserve-help" aria-expanded="false">i</button>
     </div>`).join('');
   setupReserveInput();
+  setupBoardCamera();
   setupReserveInfo();
   $('turn-history').querySelector('summary').addEventListener('keydown', event => {
     if (event.code === 'Space' || event.key === 'Enter') event.stopPropagation();
@@ -2344,6 +2420,9 @@ function build() {
   $('rules').addEventListener('click', openHelp);
   $('title-rules').addEventListener('click', openHelp);
   $('close-help').addEventListener('click', () => show(_helpFrom));
+  $('help').addEventListener('click', event => {
+    if (event.target === event.currentTarget) show(_helpFrom);
+  });
   $('hive-link').addEventListener('keydown', event => {
     if (event.key === 'Enter') event.stopPropagation();
   });
@@ -2400,8 +2479,30 @@ function setupReserveInput() {
   const tray = $('reserve');
   const ghost = $('drag-piece');
   const canvas = renderer.domElement;
+  const history = $('turn-history');
+  canvas.tabIndex = -1;
+  const boardKeys = new Set(Object.entries(ACTIONS).flatMap(([action, keys]) =>
+    /^(left|right|up|down|northeast|southwest|rack|inspect|pass|cancel|lift|reserve\d)$/.test(action) ? keys : []));
   let drag = null;
   let suppressClick = false;
+
+  function takeBoardFocus() {
+    if (!history.contains(document.activeElement) && !document.activeElement?.closest('.view-controls') &&
+        !historyReplay && !replayBoard) return;
+    historyReplay = null;
+    if (replayBoard) showReplayBoard(null, 1);
+    canvas.focus({ preventScroll: true });
+  }
+
+  // Board shortcuts transfer focus. Enter and Space stay with history only
+  // while a history control actually has keyboard focus.
+  addEventListener('keydown', event => {
+    if (state !== 'playing' || event.altKey || event.ctrlKey || event.metaKey ||
+        document.querySelector('dialog[open]')) return;
+    const acceptingOnBoard = ACTIONS.action.includes(event.code) &&
+      !document.activeElement?.closest('#turn-history, .view-controls');
+    if (boardKeys.has(event.code) || acceptingOnBoard) takeBoardFocus();
+  }, true);
   canvas.addEventListener('pointermove', () => {
     coordinatesUseCursor = false;
     coordinateHover = appearance.hexCoordinates ? pointedCell() : null;
@@ -2449,10 +2550,14 @@ function setupReserveInput() {
 
   tray.addEventListener('pointerdown', event => {
     const button = event.target.closest('button[data-type]:enabled');
-    if (button) beginDrag(event, button, 'reserve', { side: match.turn, type: Number(button.dataset.type) });
+    if (button) {
+      takeBoardFocus();
+      beginDrag(event, button, 'reserve', { side: match.turn, type: Number(button.dataset.type) });
+    }
   });
   canvas.addEventListener('pointerdown', event => {
     if (state !== 'playing' || computerTurn() || event.button !== 0 || drag) return;
+    takeBoardFocus();
     const cell = pointedCell();
     let started = false;
     if (pendingAction && (cell === pendingAction.to || pick(actionPreview.children))) {
@@ -2475,6 +2580,7 @@ function setupReserveInput() {
     if (event.target.closest('[data-info]')) return;
     const button = event.target.closest('.reserve-slot')?.querySelector('button[data-type]');
     if (!button || (suppressClick && event.detail > 0) || state !== 'playing' || computerTurn()) return;
+    takeBoardFocus();
     if (button.disabled) {
       if (selection) clearSelection();
     } else {
@@ -2509,7 +2615,7 @@ function setupReserveInput() {
     tray.classList.add('dragging');
     $('interface').classList.add('drag-active');
     ghost.innerHTML = '<div class="drag-cap">' + symbol(drag.tile.type) + '</div>';
-    const material = teamMaterials[drag.tile.side];
+    const material = tileMaterials(drag.tile);
     for (const [part, surface] of [['face', material.face], ['rim', material.rim], ['ink', material.glyph]]) {
       ghost.style.setProperty('--active-tile-' + part, '#' + surface.color.getHexString());
     }
@@ -2635,6 +2741,7 @@ function reset(mode = 'local', resume = true) {
   match = resume && !FIXED_SEED ? saved.get(saveSlot(mode), null) ?? fresh(mode) : fresh(mode);
   if (!match.board || !Array.isArray(match.turns) || ![0, 1].includes(match.turn)) match = fresh(mode);
   match.mode = mode;
+  manualView = null;
   match.history = Array.isArray(match.history) ? match.history.slice(-8) : [];
   $('turn-history').open = false;
   renderTurnHistory();
@@ -2797,7 +2904,7 @@ function updateHexLabels() {
     const tile = staged ? actionTile(preview) : stack[visibleHeight - 1];
     const lift = staged ? 0.04 : 0;
     if (tile) {
-      const material = teamMaterials[tile.side];
+      const material = tileMaterials(tile);
       label.className = 'tile-coordinate';
       label.style.setProperty('--coordinate-ink', '#' + material.glyph.color.getHexString());
       label.style.setProperty('--coordinate-face', '#' + material.face.color.getHexString());
@@ -2814,30 +2921,37 @@ function renderBoardPieces(board, hiddenCells) {
   for (const [cell, stack] of Object.entries(board)) {
     const [x, z] = world(cell);
     stack.forEach((piece, level) => {
-      const material = teamMaterials[piece.side];
+      const material = tileMaterials(piece);
       const token = new THREE.Group();
       token.position.set(x, level * stackStep, z);
       token.userData.cell = cell;
       token.visible = !hiddenCells.includes(cell) || level !== stack.length - 1;
       const body = new THREE.Mesh(tokenBody, material.body);
       body.position.y = 0.16;
-      const rim = new THREE.Mesh(tokenRim, material.rim);
+      const rim = new THREE.Mesh(piece.type === 0 ? coreRim : tokenRim, material.rim);
       rim.position.y = 0.31;
-      const face = new THREE.Mesh(tokenFace, material.face);
+      const face = new THREE.Mesh(piece.type === 0 ? coreFace : tokenFace, material.face);
       face.position.y = 0.342;
       const glyph = new THREE.Mesh(glyphs[piece.type], material.glyph);
       glyph.position.y = 0.372;
       token.add(body, rim, face, glyph);
+      if (piece.type === 0) {
+        const aura = new THREE.Mesh(coreAura, material.aura);
+        aura.position.y = 0.043;
+        aura.raycast = () => {};
+        token.add(aura);
+      }
       if (rimHalo) {
         const halo = new THREE.Mesh(rimHalo, material.halo);
         halo.raycast = () => {};
         halo.position.y = 0.34;
+        if (piece.type === 0) halo.scale.setScalar(1.1);
         token.add(halo);
       }
       const dots = piece.side === 0 ? [0] : [-0.083, 0.083];
       for (const x of dots) {
         const dot = new THREE.Mesh(teamDot, material.glyph);
-        dot.position.set(x, 0.376, 0.69);
+        dot.position.set(x, glyph.position.y + 0.004, 0.69);
         token.add(dot);
       }
       pieceLayer.add(token);
@@ -2915,6 +3029,90 @@ function refresh() {
   }
 }
 
+function positionBoardCamera(view) {
+  camera.position.set(view.x, view.distance * Math.sin(boardTilt), view.z + view.distance * Math.cos(boardTilt));
+  camera.lookAt(view.x, 0, view.z);
+  camera.updateMatrixWorld();
+}
+
+function setupBoardCamera() {
+  const canvas = renderer.domElement;
+  const ray = new THREE.Raycaster();
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const screen = new THREE.Vector2();
+  let pan = null;
+  const available = () => state === 'playing' && !historyReplay && !moveAnimation &&
+    !$('interface').classList.contains('drag-active') && !document.querySelector('dialog[open]');
+  function pointUnder(x, y) {
+    screen.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
+    ray.setFromCamera(screen, camera);
+    return ray.ray.intersectPlane(ground, new THREE.Vector3());
+  }
+  function offset(x, z) {
+    manualView ??= { ...fittedView };
+    manualView.x += x;
+    manualView.z += z;
+    positionBoardCamera(manualView);
+  }
+  function zoom(factor, x = innerWidth / 2, y = innerHeight / 2) {
+    if (!available()) return;
+    const anchor = pointUnder(x, y);
+    manualView ??= { ...fittedView };
+    manualView.distance = THREE.MathUtils.clamp(manualView.distance * factor, 4.5, 95);
+    positionBoardCamera(manualView);
+    const next = pointUnder(x, y);
+    if (anchor && next) offset(anchor.x - next.x, anchor.z - next.z);
+  }
+  canvas.addEventListener('wheel', event => {
+    if (!available() || event.ctrlKey) return;
+    event.preventDefault();
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+    zoom(Math.exp(THREE.MathUtils.clamp(delta * 0.0014, -0.5, 0.5)), event.clientX, event.clientY);
+  }, { passive: false });
+  canvas.addEventListener('pointerdown', event => {
+    if (!available() || pan || (event.button !== 1 && !(event.button === 0 && event.shiftKey))) return;
+    const anchor = pointUnder(event.clientX, event.clientY);
+    if (!anchor) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    pan = { id: event.pointerId, anchor };
+    canvas.setPointerCapture(event.pointerId);
+    document.body.classList.add('board-panning');
+  }, true);
+  canvas.addEventListener('pointermove', event => {
+    if (pan?.id !== event.pointerId) return;
+    const point = pointUnder(event.clientX, event.clientY);
+    if (point) offset(pan.anchor.x - point.x, pan.anchor.z - point.z);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, event => {
+      if (pan?.id !== event.pointerId) return;
+      pan = null;
+      document.body.classList.remove('board-panning');
+    });
+  }
+  addEventListener('keydown', event => {
+    if (!event.shiftKey || !available()) return;
+    const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const step = offsets[event.code];
+    if (!step) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    _pressed.delete(event.code);
+    _stepPressed.delete(event.code);
+    const distance = (manualView ?? fittedView).distance * 0.065;
+    offset(step[0] * distance, step[1] * distance);
+  }, true);
+  for (const button of document.querySelectorAll('[data-view-zoom]')) {
+    button.addEventListener('click', () => zoom(Number(button.dataset.viewZoom)));
+  }
+  $('fit-board').addEventListener('click', () => {
+    if (!available()) return;
+    manualView = null;
+    resized();
+  });
+}
+
 function resized() {
   if (!match) return;
   const board = replayBoard ? (historyReplay?.after ?? replayBoard) : match.board;
@@ -2937,9 +3135,16 @@ function resized() {
   camera.aspect = Math.max(1, previewWidth) / Math.max(1, previewHeight);
   camera.zoom = innerHeight / Math.max(1, previewHeight);
   camera.updateProjectionMatrix();
+  if (manualView && !settings.open && !replayBoard) {
+    positionBoardCamera(manualView);
+    return;
+  }
   fitCamera(Math.max(16, maxX - minX + 3), Math.max(10, maxZ - minZ + 3), {
-    target: [centerX, 0, centerZ], tilt: 1.24, margin: 0.69,
+    target: [centerX, 0, centerZ], tilt: boardTilt, margin: 0.69,
   });
+  if (!settings.open && !replayBoard) {
+    fittedView = { x: centerX, z: centerZ, distance: Math.hypot(camera.position.y, camera.position.z - centerZ) };
+  }
   if (settings.open) {
     camera.zoom = 1;
     camera.setViewOffset(innerWidth, innerHeight, (innerWidth - previewWidth) / 2,
@@ -3040,7 +3245,7 @@ function drawRouteStroke(route, points, airborneHeight, board) {
     const stack = board[cell];
     const piece = index === 0 ? sourceStack.at(-2) :
       index === route.cells.length - 1 && pendingAction ? movingPiece : top(stack);
-    const surface = piece ? teamMaterials[piece.side].face.color : substrate;
+    const surface = piece ? tileMaterials(piece).face.color : substrate;
     return luminance(surface) > 0.179 ? onLight : onDark;
   });
   const up = new THREE.Vector3(0, 1, 0);
@@ -3171,7 +3376,7 @@ function draw(dt) {
   lastMoveMarker.visible = state === 'playing' && !!match.board[match.lastMove] && !pendingAction &&
     !dragging && !moveAnimation && !replay;
   cursorMesh.visible = state === 'playing' && !rack && cursor !== null && !actionPreview.visible &&
-    !moveAnimation && !replay && !ui.classList.contains('drag-no-target');
+    !moveAnimation && !replay && !$('turn-history').contains(document.activeElement) && !ui.classList.contains('drag-no-target');
   drawMoveRoute(dragging, replay, replayProgress);
   if (cursorMesh.visible) {
     const [x, z] = world(cursor);
@@ -3180,6 +3385,13 @@ function draw(dt) {
   const animated = appearance.pulseLegal && !reduceBoardMotion.matches;
   const breath = animated ? 0.5 + 0.5 * Math.sin(elapsed * 2.8) : 0.48;
   const lightBoard = PALETTE.mode === 'light';
+  const corePulse = reduceBoardMotion.matches ? 0.7 : 0.7 + 0.16 * Math.sin(elapsed * 2.1);
+  const glowStrength = Math.sqrt(appearance.glow / 100);
+  for (const team of teamMaterials) {
+    team.core.aura.uniforms.phase.value = reduceBoardMotion.matches ? 0.34 : (elapsed % 2.7) / 2.7;
+    team.core.aura.uniforms.strength.value = lightBoard ? 0.46 : glowStrength;
+    if (!lightBoard) team.core.halo.opacity = glowStrength * corePulse;
+  }
   legalMaterial.opacity = (selection ? 0.135 : 0.085) + breath * 0.19;
   footprintMaterial.opacity = (lightBoard ? 0.32 : 0.16) + breath * 0.56;
   if (actionPreview.visible) {
