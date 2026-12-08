@@ -812,7 +812,7 @@ let tokenBody, tokenRim, tokenFace, rimHalo, teamDot, glyphs, teamMaterials;
 let legalTile, footprintRing, landingRing, selectionOutline, haloGeometry;
 let actionPreview, actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph;
 let actionPreviewOutline, actionPreviewHalo, lastMoveMarker, moveOriginMarker;
-let routeLine, movingTile, moveAnimation, shownRoute, dragRoute;
+let routeLine, routeStroke, routeOrb, movingTile, moveAnimation, shownRoute, dragRoute;
 let legalMaterial, footprintMaterial, landingMaterial, focusMaterial, selectedMaterial, focusHaloMaterial, selectedHaloMaterial;
 let elapsed = 0, reserveInfo = null;
 const reduceBoardMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1764,6 +1764,7 @@ function applyAppearance() {
   }
   grid.visible = appearance.grid > 0;
   grid.material.uniforms.tint.value.copy(colors.grid);
+  shownRoute = null;
   showTeamColor();
 }
 
@@ -2082,10 +2083,26 @@ function build() {
   actionPreviewHalo.raycast = () => {};
   actionPreview.add(actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph, actionPreviewOutline, actionPreviewHalo);
   actionPreview.visible = false;
-  routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
-    transparent: true, opacity: 0.9, depthTest: false, depthWrite: false,
+  routeLine = new THREE.Group();
+  routeStroke = new THREE.CylinderGeometry(1, 1, 1, 8);
+  routeLine.userData.inks = Array.from({ length: 2 }, () => ({
+    contrast: new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false }),
+    color: new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false }),
   }));
-  routeLine.renderOrder = 3;
+  routeOrb = new THREE.Group();
+  const orbHalo = new THREE.Mesh(haloGeometry, new THREE.MeshBasicMaterial({
+    ...haloOptions, depthTest: false, blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending,
+  }));
+  orbHalo.scale.setScalar(0.19);
+  orbHalo.renderOrder = 5;
+  routeOrb.add(orbHalo);
+  for (const [radius, order] of [[0.135, 6], [0.091, 7]]) {
+    const disc = new THREE.CircleGeometry(radius, 6, Math.PI / 6).rotateX(-Math.PI / 2);
+    const light = new THREE.Mesh(disc, routeLine.userData.inks[0].color);
+    light.renderOrder = order;
+    routeOrb.add(light);
+  }
+  routeOrb.visible = false;
   routeLine.visible = false;
   cursorMesh = new THREE.Group();
   const focusShadow = new THREE.Mesh(hexRing(0.865, 1.045),
@@ -2102,7 +2119,7 @@ function build() {
   lastMoveMarker.visible = false;
   moveOriginMarker = new THREE.Mesh(hexRing(0.86, 0.93),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }));
-  scene.add(grid, markerLayer, pieceLayer, cursorMesh, actionPreview, lastMoveMarker, routeLine);
+  scene.add(grid, markerLayer, pieceLayer, cursorMesh, actionPreview, lastMoveMarker, routeLine, routeOrb);
   buildAppearanceSettings();
   buildRules();
 
@@ -2631,34 +2648,104 @@ function update(dt) {
   }
 }
 
+function routePoint(points, airborneHeight, progress, result) {
+  const last = points.length - 1;
+  const raw = progress * last;
+  const index = Math.min(Math.floor(raw), last - 1);
+  const step = raw - index;
+  const start = points[index], end = points[index + 1];
+  result.copy(start).lerp(end, step);
+  if (airborneHeight) {
+    const arc = THREE.MathUtils.lerp(points[0].y, points[last].y, progress)
+      + Math.sin(progress * Math.PI) * airborneHeight;
+    result.y = Math.max(result.y, arc);
+  } else if (start.y !== end.y) {
+    const smooth = step * step * (3 - 2 * step);
+    result.y = THREE.MathUtils.lerp(start.y, end.y, smooth) + 0.3 * Math.sin(step * Math.PI);
+  }
+  return result;
+}
+
+function drawRouteStroke(route, points, airborneHeight) {
+  routeLine.clear();
+  const sourceStack = match.board[route.cells[0]];
+  const movingPiece = top(sourceStack);
+  const palette = teamMaterials[movingPiece.side];
+  const substrate = PALETTE.mode === 'light' ? lightBoardSurface() : new THREE.Color(PALETTE.background);
+  const [onDark, onLight] = routeLine.userData.inks;
+  onDark.contrast.color.set('#17191f');
+  onDark.color.color.copy(palette.rim.color).lerp(new THREE.Color('#ffffff'), 0.62);
+  onLight.contrast.color.set('#ffffff');
+  onLight.color.color.copy(palette.rim.color).lerp(new THREE.Color('#000000'), 0.82);
+  const inks = route.cells.map((cell, index) => {
+    const stack = match.board[cell];
+    const piece = index === 0 ? sourceStack.at(-2) :
+      index === route.cells.length - 1 && pendingAction ? movingPiece : top(stack);
+    const surface = piece ? teamMaterials[piece.side].face.color : substrate;
+    return luminance(surface) > 0.179 ? onLight : onDark;
+  });
+  const up = new THREE.Vector3(0, 1, 0);
+  function segment(start, end, ink) {
+    const direction = new THREE.Vector3().subVectors(end, start);
+    const length = direction.length();
+    for (const [material, radius, order] of [[ink.contrast, 0.042, 3], [ink.color, 0.022, 4]]) {
+      const stroke = new THREE.Mesh(routeStroke, material);
+      stroke.position.copy(start).lerp(end, 0.5);
+      stroke.quaternion.setFromUnitVectors(up, direction.clone().normalize());
+      stroke.scale.set(radius, length + radius, radius);
+      stroke.renderOrder = order;
+      routeLine.add(stroke);
+    }
+  }
+  const legs = points.length - 1;
+  for (let i = 0; i < legs; i++) {
+    const samples = airborneHeight || points[i].y !== points[i + 1].y ? 8 : 2;
+    let start = routePoint(points, airborneHeight, i / legs, new THREE.Vector3()).addScaledVector(up, 0.39);
+    for (let j = 1; j <= samples; j++) {
+      const end = routePoint(points, airborneHeight, (i + j / samples) / legs, new THREE.Vector3()).addScaledVector(up, 0.39);
+      segment(start, end, inks[j <= samples / 2 ? i : i + 1]);
+      start = end;
+    }
+  }
+  return inks;
+}
+
 function drawMoveRoute(dragging) {
   const route = moveAnimation?.route ?? (dragging ? dragRoute : pendingAction?.route);
   routeLine.visible = state === 'playing' && !!route;
+  routeOrb.visible = routeLine.visible;
   if (movingTile) movingTile.visible = state === 'playing' && !!moveAnimation;
   if (!routeLine.visible) return;
   if (shownRoute !== route) {
-    const last = route.cells.length - 1;
     const points = route.cells.map((cell, index) => {
       const [x, z] = world(cell);
       const level = height(match.board, cell) - (index === 0 ? 1 : 0);
-      const lift = route.airborne && index > 0 && index < last ? 0.32 : 0;
-      return new THREE.Vector3(x, level * stackStep + lift, z);
+      return new THREE.Vector3(x, level * stackStep, z);
     });
-    routeLine.geometry.dispose();
-    routeLine.geometry = new THREE.BufferGeometry().setFromPoints(points.map(point =>
-      point.clone().add(new THREE.Vector3(0, 0.39, 0))));
-    routeLine.userData.points = points;
-    const movingSide = top(match.board[route.cells[0]]).side;
-    routeLine.material.color.copy(teamMaterials[movingSide].rim.color).lerp(new THREE.Color(PALETTE.foreground), 0.35);
+    const airborneHeight = route.airborne
+      ? 0.82 + Math.max(0, Math.max(...points.map(point => point.y)) - Math.min(points[0].y, points.at(-1).y))
+      : 0;
+    routeLine.userData.path = { points, airborneHeight, inks: drawRouteStroke(route, points, airborneHeight) };
     shownRoute = route;
   }
+  const { points, airborneHeight, inks } = routeLine.userData.path;
+  const progress = moveAnimation ? Math.min(1, moveAnimation.elapsed / moveAnimation.duration) : 0;
+  const canAnimate = appearance.animateMoves && !reduceBoardMotion.matches;
+  const directionPosition = moveAnimation ? Math.min(0.9, progress + 0.14) :
+    canAnimate ? 0.12 + (elapsed % 1.35) / 1.35 * 0.76 : 0.76;
+  routePoint(points, airborneHeight, directionPosition, routeOrb.position);
+  routeOrb.position.y += 0.41;
+  const ink = inks[Math.round(directionPosition * (inks.length - 1))];
+  const [halo, border, core] = routeOrb.children;
+  const pulse = canAnimate ? 0.5 + 0.5 * Math.sin(elapsed * 10) : 0.5;
+  routeOrb.scale.setScalar(0.94 + 0.18 * pulse);
+  halo.material.color.copy(ink.color.color);
+  halo.material.opacity = PALETTE.mode === 'dark'
+    ? Math.sqrt(appearance.glow / 100) * (0.5 + 0.35 * pulse) : 0.24 + 0.12 * pulse;
+  border.material = ink.contrast;
+  core.material = ink.color;
   if (!movingTile?.visible) return;
-  const points = routeLine.userData.points;
-  const progress = Math.min(1, moveAnimation.elapsed / moveAnimation.duration) * (points.length - 1);
-  const index = Math.min(Math.floor(progress), points.length - 2);
-  const step = progress - index;
-  movingTile.position.copy(points[index]).lerp(points[index + 1], step);
-  movingTile.position.y += Math.sin(step * Math.PI) * (route.airborne ? 0.12 : 0.025);
+  routePoint(points, airborneHeight, progress, movingTile.position);
 }
 
 function draw(dt) {
