@@ -1,0 +1,2304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Circuit</title>
+<meta name="description" content="A neon hex strategy duel for two players">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 16px 20px auto 20px; display: flex; justify-content: space-between; font-size: 20px; pointer-events: none; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); }
+  .screen.show { display: grid; }
+  .screen > div { padding: 28px 44px; border-radius: 14px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 16px; font-size: 64px; letter-spacing: 4px; color: var(--accent); }
+  .screen p { margin: 8px 0; font-size: 18px; }
+  .key { color: var(--accent); }
+  .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
+  :root {
+    --ink: color-mix(in srgb, var(--foreground) 86%, var(--background));
+    --panel: color-mix(in srgb, var(--background) 93%, var(--accent));
+    --line: color-mix(in srgb, var(--foreground) 23%, var(--background));
+  }
+  body { color: var(--ink); font-family: system-ui, sans-serif; }
+  canvas { touch-action: none; }
+  [hidden] { display: none !important; }
+  button {
+    cursor: pointer; color: inherit; font: inherit; border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 13px; background: var(--panel);
+  }
+  button:hover, button:focus-visible { border-color: var(--accent); }
+  button:disabled { opacity: 0.38; cursor: default; }
+  button.primary { background: var(--accent); color: var(--background); font-weight: 750; }
+  .screen { pointer-events: auto; background: color-mix(in srgb, var(--background) 58%, transparent); }
+  .screen > div { max-width: min(570px, 83vw); padding: clamp(18px, 4vw, 44px); box-shadow: 0 16px 80px #0004; }
+  .screen h1 { font-size: clamp(28px, 7vw, 70px); font-weight: 800; letter-spacing: -0.055em; line-height: 0.92; }
+  .screen p { font-size: clamp(13px, 2vw, 17px); }
+  #title > div {
+    position: relative; width: min(570px, calc(100vw - 28px)); box-sizing: border-box;
+    max-width: none; padding: clamp(20px, 5vw, 42px);
+    background: radial-gradient(ellipse at 50% -35%, color-mix(in srgb, var(--accent) 15%, var(--background)), var(--panel) 75%);
+  }
+  #title h1 { margin-top: 16px; }
+  #title .title-mark { width: 78px; height: 78px; color: var(--cyan); filter: drop-shadow(0 0 var(--glow-radius, 0px) var(--cyan)); }
+  .title-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 5px; }
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 22px; text-align: left; }
+  .mode-option { display: grid; align-content: start; gap: 6px; }
+  .mode-button { min-height: 65px; display: flex; align-items: center; gap: 9px; text-align: left;
+    font-weight: 700; font-size: clamp(12px, 2.2vw, 15px); }
+  .mode-button:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+  .mode-button svg { flex: none; }
+  .mode-button kbd { margin-left: auto; font: 600 10px ui-monospace, monospace; opacity: .82; }
+  .mode-option .new-match { padding: 4px 5px; text-align: center; font-size: 11px; }
+  .screen-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .ui-icon { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .icon-button { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; }
+  .icon-button[data-tooltip]::after {
+    content: attr(data-tooltip); position: absolute; z-index: 5; top: calc(100% + 6px); right: 0;
+    padding: 4px 7px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--foreground); font-size: 11px; font-weight: 650; white-space: nowrap;
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .icon-button[data-tooltip]:is(:hover, :focus-visible)::after { opacity: 1; visibility: visible; }
+  #help > div { box-sizing: border-box; width: min(760px, calc(100vw - 24px)); max-width: none; max-height: 92vh;
+    overflow: auto; text-align: left; padding: clamp(14px, 3.4vw, 30px); }
+  .rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #help h1 { font-size: clamp(25px, 4vw, 37px); margin: 0; }
+  .rules-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 8px; margin-top: 14px; }
+  .rules-intro div { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: var(--panel); }
+  .rules-intro strong { color: var(--accent); font-size: 13px; }
+  #help .rules-intro p { margin: 4px 0 0; font-size: 12px; line-height: 1.35; }
+  .rules-controls { border-top: 1px solid var(--line); padding-top: 9px; font-size: 12px; }
+  .rules-controls summary { cursor: pointer; font-weight: 700; color: var(--foreground); width: max-content; }
+  .rules-controls ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px;
+    list-style: none; padding: 0; margin: 10px 0 0; }
+  .rules-controls kbd { color: var(--accent); font: 650 11px ui-monospace, monospace; }
+  @media (max-width: 440px) {
+    .mode-button { min-height: 54px; padding: 5px 7px; gap: 5px; }
+    .mode-button kbd { display: none; }
+    .rules-intro, .rules-controls ul { grid-template-columns: 1fr; }
+    #title .title-mark { width: 64px; height: 64px; }
+  }
+  #interface { pointer-events: none; position: fixed; inset: 0; }
+  #interface button { pointer-events: auto; }
+  .match-head { position: absolute; top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .match-head strong { display: block; font-size: clamp(19px, 3vw, 32px); line-height: 1; font-weight: 800; letter-spacing: -0.055em; }
+  #turn {
+    display: inline-flex; align-items: center; gap: 7px; margin-top: 9px; padding: 5px 9px;
+    border: 1px solid var(--active-tile-rim); border-radius: 7px;
+    color: var(--active-tile-ink); background: var(--active-tile-face);
+    box-shadow: 0 0 var(--selection-glow, 0px) color-mix(in srgb, var(--active-tile-rim) 40%, transparent);
+    font: 750 11px ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em;
+  }
+  #turn::before { content: ''; width: 10px; height: 11px; flex: none; background: currentColor;
+    clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); }
+  .console { position: absolute; left: 50%; bottom: clamp(9px, 3vh, 25px); transform: translateX(-50%); max-width: calc(100vw - 16px); width: max-content; text-align: center; }
+  .status-line { min-height: 30px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; }
+  .status-line button { padding: 3px 8px; }
+  #confirm-action {
+    color: var(--active-tile-ink); background: var(--active-tile-face); border-color: var(--active-tile-rim);
+  }
+  #confirm-action:is(:hover, :focus-visible) {
+    box-shadow: 0 0 var(--selection-glow, 0px) color-mix(in srgb, var(--active-tile-rim) 66%, transparent);
+  }
+  #reserve { display: grid; grid-template-columns: repeat(8, minmax(0, 84px)); gap: clamp(3px, 1vw, 8px); }
+  .reserve-slot { position: relative; pointer-events: auto; }
+  .reserve-slot button:disabled { pointer-events: none; }
+  .reserve-tooltip {
+    position: absolute; z-index: 2; pointer-events: none;
+    bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+    box-sizing: border-box; width: min(320px, calc(100vw - 24px));
+    padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
+    color: var(--foreground); background: var(--panel); font-size: 13px; text-align: left;
+    box-shadow: 0 4px 16px #0003;
+  }
+  .reserve-tooltip strong { display: block; margin-bottom: 2px; }
+  .reserve-art { display: grid; place-items: center; width: 34px; height: 33px; position: relative; }
+  .reserve-layer {
+    position: absolute; inset: 0 3px 5px;
+    transform: translateY(calc(var(--layer) * 2.5px));
+    clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%);
+    background: var(--active-tile-rim);
+  }
+  .reserve-layer::after {
+    content: ''; position: absolute; inset: 1px;
+    clip-path: inherit; background: var(--active-tile-body);
+  }
+  .reserve-layer[data-layer="0"]::after { background: var(--active-tile-face); }
+  #reserve .reserve-art svg { position: relative; transform: translateY(-2px); width: 19px; height: 19px; }
+  #reserve button[data-type] { touch-action: none; width: 100%; position: relative; padding: 18px 2px 6px; display: grid; place-items: center; gap: 3px; font-size: 12px; background: color-mix(in srgb, var(--panel) 94%, transparent); }
+  #reserve button:hover, #reserve .focused { border-color: var(--accent); }
+  #reserve .focused { outline: 1px solid var(--foreground); outline-offset: -3px; }
+  #reserve .chosen { border-color: var(--team); background: color-mix(in srgb, var(--team) 18%, var(--panel));
+    box-shadow: inset 0 -3px var(--team), 0 0 var(--selection-glow, 0px) color-mix(in srgb, var(--team) 58%, transparent); }
+  #reserve button[data-type]:not(:disabled) { cursor: grab; }
+  .reserve-slot .carried .reserve-art { opacity: .34; }
+  #interface.drag-active, body:has(#interface.drag-active) canvas, #reserve.dragging button { cursor: grabbing; }
+  #drag-piece {
+    --drag-hex: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%);
+    position: fixed; top: 0; left: 0; z-index: 4; pointer-events: none;
+    width: clamp(54px, 8vw, 78px); aspect-ratio: 1; display: grid; place-items: center;
+    transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) translate(-50%, -50%);
+    color: var(--active-tile-ink); filter: drop-shadow(0 9px 6px #0009);
+  }
+  #drag-piece::before { content: ''; position: absolute; inset: 2px 0 -4px; clip-path: var(--drag-hex);
+    background: color-mix(in srgb, var(--active-tile-rim) 55%, var(--background)); }
+  .drag-cap { position: relative; display: grid; place-items: center; width: 100%; height: 100%;
+    clip-path: var(--drag-hex); background: var(--active-tile-rim); }
+  .drag-cap::before { content: ''; position: absolute; inset: 3px;
+    clip-path: var(--drag-hex); background: var(--active-tile-face); }
+  .drag-cap .piece-glyph { position: relative; width: 52%; height: 52%; }
+  #drag-piece.valid { filter: drop-shadow(0 9px 6px #0009)
+    drop-shadow(0 0 var(--selection-glow, 0px) var(--active-tile-rim)); }
+  #reserve kbd, #reserve b {
+    font: 700 10px/1.2 ui-monospace, monospace; position: absolute; top: 5px;
+    padding: 1px 3px; border-radius: 4px;
+  }
+  #reserve kbd { left: 4px; color: var(--foreground); }
+  #reserve b { right: 4px; color: var(--active-tile-ink); background: var(--active-tile-face); }
+  #reserve b::before { content: '×'; }
+  .reserve-name { box-sizing: border-box; width: 100%; padding-right: 14px; }
+  #reserve .reserve-info {
+    position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center;
+    width: 16px; height: 16px; padding: 0; border-radius: 50%; color: var(--foreground);
+    font: 750 10px/1 system-ui, sans-serif; cursor: help;
+  }
+  #reserve .reserve-info[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  #reserve .piece-glyph { width: 25px; height: 25px; fill: none; stroke: var(--active-tile-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #reserve .depleted .piece-glyph { stroke: var(--active-tile-rim); }
+  .head-actions { display: flex; gap: 6px; }
+  .piece-glyph { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .rules-layout { display: grid; grid-template-columns: clamp(80px, 17vw, 134px) minmax(0, 1fr); gap: 10px; min-height: 306px; margin: 14px 0; text-align: left; }
+  #rule-pieces { display: grid; gap: 4px; align-content: start; }
+  .rule-name { display: flex; gap: 6px; align-items: center; padding: 3px 6px; width: 100%; font-size: 13px; text-align: left; }
+  .rule-name .piece-glyph { width: 21px; height: 21px; flex: none; }
+  .rule-name[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--panel)); }
+  @media (max-width: 440px) {
+    .rule-name { font-size: 11px; gap: 3px; padding-inline: 3px; }
+    .rule-name .piece-glyph { width: 17px; height: 17px; }
+    .rules-layout { gap: 6px; min-height: 290px; }
+  }
+  .movement-diagram { display: block; width: 100%; height: 68px; margin-top: 4px; }
+  .movement-examples { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .echo-examples { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .echo-examples figure { background: color-mix(in srgb, var(--foreground) 4%, var(--panel)); border-radius: 6px; }
+  .echo-examples figure + figure { border-left: 0; }
+  .echo-examples figcaption { font-weight: 650; margin: 2px 0; }
+  .movement-examples figure { min-width: 0; margin: 0; padding: 3px 4px; }
+  .movement-examples figure:only-child .movement-diagram { height: 88px; }
+  .movement-examples figure + figure { border-left: 1px solid var(--line); }
+  .movement-examples figcaption { text-align: center; font-size: 11px; line-height: 1.2; color: var(--foreground); }
+  .diagram-tile.raised { fill: var(--muted); }
+  .diagram-step { fill: var(--panel); stroke: var(--accent); }
+  .diagram-step-number { fill: var(--foreground); font: bold 7px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+  .diagram-tile { fill: var(--panel); stroke: var(--line); }
+  .diagram-tile.occupied { fill: color-mix(in srgb, var(--muted) 56%, var(--panel)); }
+  .diagram-tile.anchor { stroke: var(--tile-rim); stroke-width: 1.8; fill: var(--tile-face); }
+  .diagram-glyph { fill: none; stroke: var(--foreground); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  .diagram-glyph.origin { display: none; }
+  .diagram-glyph.landing { opacity: .26; }
+  .diagram-glyph.blocker { stroke: var(--red); }
+  .diagram-tile.blocked { fill: color-mix(in srgb, var(--red) 16%, var(--panel)); stroke: var(--red); }
+  .diagram-glyph.anchor { stroke: var(--tile-ink); }
+  .diagram-glyph-backing { fill: var(--tile-face); }
+  .diagram-legend { text-align: center; margin: 3px 0 5px; font-size: 10px; color: var(--foreground); }
+  .diagram-legend span { display: inline-block; width: 8px; height: 8px; margin: 0 4px 0 10px; border: 1px solid var(--accent); }
+  .diagram-legend .landing { border: 1px dashed var(--green); }
+  .demo-ghost {
+    fill: color-mix(in srgb, var(--accent) 24%, var(--panel));
+    stroke: var(--accent); stroke-width: 1;
+  }
+  .diagram-tile.end { stroke: var(--green); stroke-dasharray: 2 2; }
+  .diagram-tile.invalid { fill: color-mix(in srgb, var(--red) 9%, var(--panel)); stroke: var(--red); opacity: .76; }
+  .diagram-cross { fill: none; stroke: var(--red); stroke-width: 1.5; stroke-linecap: round; }
+  .diagram-legend .rejected-key { display: inline; color: var(--red); padding-left: 7px; }
+  .diagram-tile.end.sample { stroke-width: 1.8; }
+  .diagram-route { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .diagram-route.air { stroke-dasharray: 4 3; }
+  .demo-stack-tier { fill: var(--tile-face); stroke: var(--tile-rim); stroke-width: 1.3; }
+  .demo-stack-label { fill: var(--foreground); text-anchor: middle; font: 650 7px system-ui, sans-serif;
+    paint-order: stroke; stroke: var(--panel); stroke-width: 2.5px; stroke-linejoin: round; }
+  .demo-chip polygon { fill: var(--tile-face); stroke: var(--tile-rim); stroke-width: 1.3; }
+  .demo-chip .diagram-glyph { stroke: var(--tile-ink); stroke-width: 2.4; }
+  @media (prefers-reduced-motion: reduce) {
+    .demo-chip, .demo-stack, .demo-ghost { display: none; }
+    .diagram-glyph.origin { display: inline; opacity: .85; }
+    .diagram-glyph.landing { opacity: .85; }
+    .diagram-tile.start { fill: color-mix(in srgb, var(--accent) 34%, var(--panel)); stroke: var(--accent); }
+  }
+  #rule-preview {
+    contain: size; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto;
+    padding: clamp(7px, 2vw, 14px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  }
+  #rule-preview h2 { margin: 0; color: var(--accent); font-size: clamp(15px, 3vw, 21px); }
+  #rule-preview p { min-height: 3em; margin: 4px 0; font-size: clamp(11px, 1.8vw, 14px); line-height: 1.32; }
+  #rule-preview .movement-examples { flex: 1; min-height: 76px; }
+  #rule-preview figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  #rule-preview .echo-examples figure { grid-template-rows: auto minmax(0, 1fr); }
+  #rule-preview .movement-diagram { width: 100%; height: 100%; min-height: 0; margin: 0; }
+  #stack-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  #stack-list li { display: flex; align-items: center; gap: 10px; }
+  .stack-chip { display: grid; place-items: center; width: 42px; height: 42px; color: var(--chip-ink);
+    background: var(--chip-rim); clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); position: relative; }
+  .stack-chip::before { content: ''; position: absolute; inset: 2px; background: var(--chip-face); clip-path: inherit; }
+  .stack-chip svg { position: relative; }
+  #stack-list small { display: block; }
+  #settings, #stack-dialog {
+    color: var(--foreground); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; width: min(390px, 84vw); box-sizing: border-box; padding: 20px;
+    max-height: 90vh; overflow: auto;
+  }
+  #settings::backdrop, #stack-dialog::backdrop { background: color-mix(in srgb, var(--background) 52%, transparent); }
+  #settings h2 { margin: 0 0 15px; font-size: 24px; }
+  #settings label { display: flex; gap: 10px; justify-content: space-between; align-items: center; min-height: 37px; }
+  #settings output { min-width: 4ch; text-align: right; font: 12px ui-monospace, monospace; }
+  #settings input { accent-color: var(--accent); }
+  #settings input[type="range"] { width: min(32vw, 135px); }
+  .color-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .color-trigger { display: grid; place-items: center; width: 42px; height: 31px; padding: 3px; }
+  .color-trigger .color-swatch { width: 100%; height: 100%; box-sizing: border-box; }
+  .color-swatch { width: 19px; height: 19px; border: 1px solid var(--line); border-radius: 5px; background: var(--swatch); }
+  .color-palette { box-sizing: border-box; position: fixed; inset: auto; margin: 0; width: min(304px, calc(100vw - 16px));
+    padding: 8px; color: var(--foreground); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 8px 24px #0006; }
+  .color-palette:popover-open { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .palette-choice { display: grid; justify-items: center; gap: 5px; padding: 6px 2px;
+    font-size: 10px; text-align: center; border-color: transparent; }
+  .palette-choice[aria-pressed="true"] { border-color: var(--accent); }
+  .palette-choice[aria-disabled="true"] { opacity: .42; cursor: not-allowed; }
+  .palette-choice[aria-disabled="true"] .color-swatch {
+    background: linear-gradient(135deg, transparent 43%, var(--foreground) 45% 54%, transparent 56%), var(--swatch);
+  }
+  .palette-warning { grid-column: 1 / -1; margin: 3px 4px; color: var(--red); font-size: 12px; }
+  .palette-choice .color-swatch { width: 29px; height: 24px; }
+  .palette-custom .color-swatch { background: conic-gradient(#e69f00, #009e73, #0072b2, #cc79a7, #e69f00);
+    display: grid; place-items: center; color: white; font-size: 15px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+  .custom-picker-input { position: absolute; right: 10px; bottom: 10px; width: 1px; height: 1px;
+    opacity: 0; pointer-events: none; }
+  #settings .screen-actions { justify-content: flex-end; margin-top: 13px; }
+  @media (max-width: 560px) {
+    #reserve { grid-template-columns: repeat(4, minmax(66px, 1fr)); }
+    .reserve-name { font-size: 11px; }
+  }
+  @media (max-height: 440px) {
+    .match-head { top: 8px; }
+    .console { bottom: 5px; }
+    .reserve-art { height: 30px; }
+    .screen > div { padding: 14px 20px; }
+    #title .title-mark { width: 53px; height: 53px; }
+  }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="icon-rules" viewBox="0 0 24 24">
+    <path d="M12 5c-2.8-2-5.5-2.3-9-1.4v14c3.5-.9 6.2-.6 9 1.4 2.8-2 5.5-2.3 9-1.4v-14c-3.5-.9-6.2-.6-9 1.4Zm0 0v14"/>
+    <path d="M6 8.5c1.1-.1 2.1.1 3 .5m6 0c.9-.4 1.9-.6 3-.5M6 12.5c1.1-.1 2.1.1 3 .5m6 0c.9-.4 1.9-.6 3-.5"/>
+  </symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24">
+    <path d="M4 6h16M4 12h16M4 18h16"/>
+    <path d="M9 3.5v5m6 1v5m-5 1v5" stroke-width="2.8"/>
+  </symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="icon-local" viewBox="0 0 24 24"><path d="m7 4 5 3v6l-5 3-5-3V7Zm10 4 5 3v6l-5 3-5-3v-6Z"/></symbol>
+  <symbol id="icon-computer" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><path d="m12 9 3 1.7v3.6L12 16l-3-1.7v-3.6Z"/></symbol>
+</svg>
+<div id="hud" hidden><span id="score">0</span><span id="best"></span></div>
+<div id="interface" hidden>
+  <div class="match-head"><div><strong>Neon Circuit</strong><span id="turn" role="status"></span></div><div class="head-actions"><button type="button" class="icon-button" id="rules" aria-label="Rules" data-tooltip="Rules"><svg class="ui-icon" aria-hidden="true"><use href="#icon-rules"/></svg></button><button type="button" class="icon-button" data-settings aria-label="Settings" data-tooltip="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg></button></div></div>
+  <div class="console">
+    <div class="status-line"><span id="status" role="status"></span><button id="lift" hidden>Lift · L</button><button id="confirm-action" class="primary" hidden>Confirm · Space</button><button id="clear" hidden>Clear</button><button id="pass" hidden>Pass</button></div>
+    <div id="reserve" aria-label="Piece reserves"></div>
+    <div class="reserve-tooltip" id="reserve-help" role="tooltip" hidden></div>
+  </div>
+  <div id="drag-piece" aria-hidden="true" hidden></div>
+</div>
+
+<div id="title" class="screen show"><div>
+  <div class="title-tools"><button type="button" class="icon-button" id="title-rules" aria-label="Rules" data-tooltip="Rules"><svg class="ui-icon" aria-hidden="true"><use href="#icon-rules"/></svg></button><button type="button" class="icon-button" data-settings aria-label="Settings" data-tooltip="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg></button></div>
+  <svg class="title-mark" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+    <path d="M50 4 90 27v46L50 96 10 73V27Z"/>
+    <path d="M50 15 80 33v34L50 85 20 67V33Z" opacity=".38"/>
+    <path d="M50 28 69 39v22L50 72 31 61V39Z M50 42l7 4v8l-7 4-7-4v-8Z"/>
+  </svg>
+  <h1>NEON CIRCUIT</h1>
+  <p>Surround the opposing Core, against a friend or the computer.</p>
+  <div class="modes">
+    <div class="mode-option">
+      <button class="primary mode-button" id="play"><svg class="ui-icon" aria-hidden="true"><use href="#icon-local"/></svg><span id="start-label">Two players</span><kbd>Space</kbd></button>
+      <button class="new-match" id="fresh" hidden>New two-player match</button>
+    </div>
+    <div class="mode-option">
+      <button class="mode-button" id="play-cpu"><svg class="ui-icon" aria-hidden="true"><use href="#icon-computer"/></svg><span id="cpu-start-label">Vs computer</span></button>
+      <button class="new-match" id="fresh-cpu" hidden>New computer match</button>
+    </div>
+  </div>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <div class="screen-actions"><button class="primary" id="resume">Resume · Esc</button><button id="restart">New match</button><button type="button" class="icon-button" data-settings aria-label="Settings" data-tooltip="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg></button></div>
+  <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">MATCH OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" hidden></p>
+  <div class="screen-actions"><button class="primary" id="again">Play again · Space</button></div>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <header class="rules-head">
+    <h1>How to play</h1>
+    <button type="button" class="icon-button" id="close-help" aria-label="Close" data-tooltip="Close"><svg class="ui-icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+  </header>
+  <div class="rules-intro">
+    <div><strong>Win the match</strong><p>Surround all six sides of the opposing Core. Surrounding both Cores draws the match.</p></div>
+    <div><strong>Play a turn</strong><p>Deploy or move one piece. After your first turn, deploy beside your exposed pieces and away from the opponent’s. Deploy your Core by turn four and before moving any piece. Keep the circuit connected and slide ground pieces through open gaps.</p></div>
+  </div>
+  <div class="rules-layout">
+    <div id="rule-pieces" role="group" aria-label="Pieces"></div>
+    <section id="rule-preview" aria-labelledby="rule-preview-title"></section>
+  </div>
+  <details class="rules-controls">
+    <summary>Controls</summary>
+    <ul>
+      <li><kbd>Click</kbd> or <kbd>drag</kbd> a piece to preview a move</li>
+      <li><kbd>Space</kbd> selects, previews, or confirms</li>
+      <li><kbd>1–8</kbd> toggles a reserve piece</li>
+      <li><kbd>Arrows / WASD</kbd> and <kbd>E / Z</kbd> move the cursor</li>
+      <li><kbd>Backspace</kbd> clears a selection</li>
+      <li><kbd>R</kbd> switches to the reserve tray</li>
+      <li><kbd>L</kbd> lifts with Relay or an Echo copying it</li>
+      <li><kbd>F</kbd> passes when you have no legal move</li>
+      <li><kbd>I</kbd> opens reserve info or inspects a pointed-at stack</li>
+      <li><kbd>Right-click</kbd> inspects a stack</li>
+      <li><kbd>Esc</kbd> pauses or closes rules</li>
+      <li><kbd>M</kbd> toggles sound, <kbd>?</kbd> opens rules</li>
+    </ul>
+  </details>
+</div></div>
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <div id="player-colors"></div>
+  <label>Glow <span><input id="glow" type="range" min="0" max="100" step="5"><output id="glow-value" for="glow"></output></span></label>
+  <label>Grid visibility <span><input id="grid-visibility" type="range" min="0" max="100" step="5"><output id="grid-value" for="grid-visibility"></output></span></label>
+  <label>Pulse legal hexes <input id="pulse" type="checkbox"></label>
+  <div class="screen-actions">
+    <button id="reset-settings" type="button">Reset defaults</button>
+    <form method="dialog"><button class="primary">Done</button></form>
+  </div>
+</dialog>
+
+<dialog id="stack-dialog" aria-labelledby="stack-title">
+  <h2 id="stack-title">Stack</h2>
+  <ol id="stack-list"></ol>
+  <form class="screen-actions" method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'neon-circuit';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = true;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
+  northeast: ['KeyE'], southwest: ['KeyZ'], rack: ['KeyR'], inspect: ['KeyI'], pass: ['KeyF'], cancel: ['Backspace'],
+  reserve0: ['Digit1'], reserve1: ['Digit2'], reserve2: ['Digit3'], reserve3: ['Digit4'], reserve4: ['Digit5'],
+  reserve5: ['Digit6'], reserve6: ['Digit7'], reserve7: ['Digit8'], lift: ['KeyL'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash'],
+};
+const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => ACTIONS[action].some(code => _held.has(code));
+const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
+addEventListener('keydown', event => {
+  if (document.querySelector('dialog[open]')) return;
+  if ((event.code === 'Space' || event.code === 'Enter') &&
+    event.target.closest?.('.screen button, #help summary, .icon-button')) return;
+  if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down', 'northeast', 'southwest'].some(action => ACTIONS[action].includes(event.code));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
+  _held.add(event.code);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => {
+  pointer.set(event.clientX / innerWidth * 2 - 1, 1 - event.clientY / innerHeight * 2);
+  _clicks.add(event.button);
+  _stepClicks.add(event.button);
+  _unlockSound();
+});
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button') && !event.target.closest('dialog')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME — replace this whole section with your game, keeping its shape:
+//   build()            once, at load: meshes, materials, lights, anything reused
+//   reset()            before every round: put everything back to the start
+//   update(dt)         every fixed step while playing: input, movement, rules
+//   draw(dt, alpha)    optional, every frame in every state: animation and effects that change no rules
+//   resized()          optional, at load and when the window changes: fit the camera
+//   screenInput(code)  optional, keys on the title and end screens; return true to keep a key from starting
+//   score              what the HUD shows; set it as the game goes
+//   random()           use instead of Math.random(), so #seed=1 plays the same round every time
+//   endRound(won, { title, detail })   call when the round is lost (false) or won (true)
+// =============================================================================
+const directions = [[1,0], [0,1], [-1,1], [-1,0], [0,-1], [1,-1]];
+const pieces = [
+  { name: 'Core', count: 1, rule: 'Slides one space. Surround the opposing Core to win.' },
+  { name: 'Orbit', count: 3, rule: 'Slides any distance along the connected edge.' },
+  { name: 'Triad', count: 2, rule: 'Slides exactly three spaces along the edge without revisiting a hex.' },
+  { name: 'Tower', count: 2, rule: 'Moves one hex and can climb onto or down from other pieces. For placement, a stack belongs to the player who owns its top piece. Covered pieces cannot move until they are uncovered.' },
+  { name: 'Pulse', count: 3, rule: 'Jumps straight over a contiguous row to the first open space.' },
+  { name: 'Echo', count: 1, rule: 'On the ground, Echo can copy an exposed piece it touches at the start of its turn, from either side. It cannot copy another Echo or switch abilities mid-move. On top of a stack, it moves like a Tower.' },
+  { name: 'Traverse', count: 1, rule: 'Takes two steps over occupied hexes, then steps down to an open hex.' },
+  { name: 'Relay', count: 1, rule: 'Slides one hex or lifts an adjacent single tile from either team. Relay stays put and sets the tile down in an open neighboring hex. Lifting must keep the circuit connected. The last-played tile cannot be lifted, and the lifted tile sits out the next turn.' },
+];
+const teams = ['Player 1', 'Player 2'];
+const colorPresets = [
+  ['Blue', '#0072b2'], ['Orange', '#e69f00'], ['Sky blue', '#56b4e9'],
+  ['Teal', '#009e73'], ['Rose', '#cc79a7'], ['Vermilion', '#d55e00'],
+];
+const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+
+// Linear sRGB to Oklab: https://bottosson.github.io/posts/oklab/
+function colorLab(color) {
+  const [r, g, b] = color.slice(1).match(/../g).map(channel => {
+    const srgb = parseInt(channel, 16) / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : Math.pow((srgb + 0.055) / 1.055, 2.4);
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function colorsDistinct(first, second) {
+  const [l1, a1, b1] = colorLab(first);
+  const [l2, a2, b2] = colorLab(second);
+  // The tile faces already differ in lightness. Give hue and chroma more
+  // weight here so the turn highlights don't end up with nearly the same tint.
+  return Math.hypot(0.65 * (l1 - l2), a1 - a2, b1 - b2) >= 0.14;
+}
+
+function secondColor(first) {
+  return [PALETTE.magenta, ...colorPresets.map(([, color]) => color)]
+    .find(color => colorsDistinct(first, color));
+}
+
+const defaultAppearance = { first: PALETTE.cyan, second: secondColor(PALETTE.cyan), firstChoice: null, secondChoice: null,
+  firstCustom: null, secondCustom: null, glow: 15, grid: 35, pulseLegal: true };
+const appearance = { ...defaultAppearance, ...saved.get('appearance', {}) };
+for (const field of ['first', 'second']) {
+  appearance[field] = validColor(appearance[field]) ? appearance[field].toLowerCase() : defaultAppearance[field];
+}
+if (!colorsDistinct(appearance.first, appearance.second)) {
+  appearance.second = secondColor(appearance.first);
+  appearance.secondChoice = null;
+  saved.set('appearance', appearance);
+}
+for (const field of ['glow', 'grid']) {
+  if (!Number.isFinite(appearance[field])) appearance[field] = defaultAppearance[field];
+  appearance[field] = Math.max(0, Math.min(100, appearance[field]));
+}
+appearance.pulseLegal = appearance.pulseLegal !== false;
+const key = (q, r) => [q, r].join(',');
+const coords = cell => cell.split(',').map(Number);
+const neighbor = (cell, direction) => {
+  const [q, r] = coords(cell);
+  const [dq, dr] = directions[(direction + 6) % 6];
+  return key(q + dq, r + dr);
+};
+const neighbors = cell => directions.map((_, i) => neighbor(cell, i));
+const top = stack => stack?.at(-1);
+const height = (layout, cell) => layout[cell]?.length ?? 0;
+const fresh = (mode = 'local') => ({ board: {}, turn: 0, turns: [0, 0], passes: 0, mode });
+const saveSlot = mode => mode === 'computer' ? 'computer-state' : 'state';
+const computer = { search: null, wait: 0 };
+let match = fresh(), cursor = '0,0', selection, pendingAction = null, heldBoardCell = null, destinations = [], selectableCells = new Set(), rack = false, rackIndex = 0;
+let notice = '', composer, bloomPass, grid, cursorMesh, markerLayer, pieceLayer;
+let tokenBody, tokenRim, tokenFace, teamDot, glyphs, teamMaterials;
+let legalTile, footprintRing, landingRing, selectionOutline, haloGeometry;
+let actionPreview, actionPreviewFace, actionPreviewGlyph;
+const eligibleHalos = [];
+let legalMaterial, footprintMaterial, eligibleHaloMaterial, landingMaterial, focusMaterial, selectedMaterial, focusHaloMaterial, selectedHaloMaterial;
+let elapsed = 0, reserveInfo = null;
+const reduceBoardMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function remaining(type, position = match) {
+  return pieces[type].count - Object.values(position.board).flat()
+    .filter(piece => piece.side === position.turn && piece.type === type).length;
+}
+
+function coreDeployed(side, position = match) {
+  return Object.values(position.board).some(stack => stack.some(piece => piece.side === side && piece.type === 0));
+}
+
+function placement(type, position = match) {
+  const { board, turn, turns } = position;
+  if (!remaining(type, position) || (type !== 0 && !coreDeployed(turn, position) && turns[turn] >= 3)) return [];
+  const cells = Object.keys(board);
+  if (!cells.length) return ['0,0'];
+  const frontier = new Set(cells.flatMap(neighbors).filter(cell => !board[cell]));
+  if (!turns[turn]) return [...frontier];
+  return [...frontier].filter(cell => {
+    const sides = neighbors(cell).map(adjacent => top(board[adjacent])?.side);
+    return sides.includes(turn) && !sides.includes(1 - turn);
+  });
+}
+
+function connected(layout) {
+  const cells = Object.keys(layout);
+  if (!cells.length) return true;
+  const visited = new Set([cells[0]]);
+  for (const cell of visited) {
+    for (const adjacent of neighbors(cell)) if (layout[adjacent]) visited.add(adjacent);
+  }
+  return visited.size === cells.length;
+}
+
+function withoutTop(board, cell) {
+  const layout = { ...board };
+  if (layout[cell].length > 1) layout[cell] = layout[cell].slice(0, -1);
+  else delete layout[cell];
+  return layout;
+}
+
+function canControl(cell, position = match) {
+  return top(position.board[cell])?.side === position.turn && position.lifted !== cell && coreDeployed(position.turn, position);
+}
+
+function abilities(board, cell) {
+  const stack = board[cell];
+  const type = top(stack).type;
+  if (type !== 5) return [type];
+  if (stack.length > 1) return [3];
+  return [...new Set(neighbors(cell).map(adjacent => top(board[adjacent])?.type)
+    .filter(type => type !== undefined && type !== 5))];
+}
+
+function gateOpen(layout, cell, direction, level) {
+  return height(layout, neighbor(cell, direction - 1)) <= level ||
+    height(layout, neighbor(cell, direction + 1)) <= level;
+}
+
+function moves(from, position = match) {
+  return canControl(from, position) ? pieceMoves(position.board, from) : [];
+}
+
+function pieceMoves(board, from) {
+  const layout = withoutTop(board, from);
+  if (!connected(layout)) return [];
+
+  const slides = (cell, climbing = false) => directions.flatMap((_, direction) => {
+    const target = neighbor(cell, direction);
+    const targetHeight = height(layout, target);
+    if (!climbing && targetHeight) return [];
+    const level = Math.max(height(layout, cell), targetHeight);
+    if (!gateOpen(layout, cell, direction, level)) return [];
+    if (!targetHeight && !neighbors(target).some(adjacent => layout[adjacent])) return [];
+    // Ground slides follow the perimeter through a gate with one occupied side.
+    if (!level && !layout[neighbor(cell, direction - 1)] && !layout[neighbor(cell, direction + 1)]) return [];
+    return [target];
+  });
+
+  function moveAs(type) {
+    if (type === 0 || type === 7) return slides(from);
+    if (type === 3) return slides(from, true);
+    if (type === 4) {
+      return directions.flatMap((_, direction) => {
+        let target = neighbor(from, direction);
+        if (!layout[target]) return [];
+        do { target = neighbor(target, direction); } while (layout[target]);
+        return [target];
+      });
+    }
+    if (type === 6) {
+      return slides(from, true).filter(first => layout[first]).flatMap(first =>
+        slides(first, true).filter(second => layout[second] && second !== from).flatMap(second =>
+          slides(second, true).filter(target => !layout[target] && target !== from)));
+    }
+    if (type === 1) {
+      const reachable = new Set([from]);
+      for (const cell of reachable) {
+        for (const target of slides(cell)) reachable.add(target);
+      }
+      return [...reachable];
+    }
+
+    const destinations = new Set();
+    const trail = new Set([from]);
+    function follow(cell, stepsLeft) {
+      if (stepsLeft === 0) {
+        destinations.add(cell);
+        return;
+      }
+      for (const target of slides(cell)) {
+        if (trail.has(target)) continue;
+        trail.add(target);
+        follow(target, stepsLeft - 1);
+        trail.delete(target);
+      }
+    }
+    follow(from, 3);
+    return [...destinations];
+  }
+  return [...new Set(abilities(board, from).flatMap(moveAs))].filter(cell => cell !== from);
+}
+
+function liftTargets(board, actor, source, direction) {
+  if (height(board, source) !== 1) return [];
+  const layout = withoutTop(board, source);
+  if (!connected(layout) || !gateOpen(layout, actor, direction, 1)) return [];
+  return neighbors(actor).filter((target, index) =>
+    !board[target] && gateOpen(layout, actor, index, 1));
+}
+
+function liftOptions(actor, position = match) {
+  const { board } = position;
+  if (!actor || !canControl(actor, position) || !abilities(board, actor).includes(7)) return [];
+  return neighbors(actor).flatMap((source, direction) => {
+    if (source === position.lastMove) return [];
+    const targets = liftTargets(board, actor, source, direction);
+    return targets.length ? [{ source, targets }] : [];
+  });
+}
+
+function startLift() {
+  const actor = selection?.from;
+  const options = liftOptions(actor);
+  if (!options.length || selection.lifting) return;
+  pendingAction = null;
+  selection = { from: actor, lifting: true };
+  destinations = options.map(option => option.source);
+  cursor = destinations[0];
+  notice = 'Choose a highlighted piece to lift.';
+  refresh();
+}
+
+function legalBoardCells() {
+  // Every available reserve shares the same placement hexes. The Core
+  // deadline can rule out a type, but it does not change those hexes.
+  let placements = [];
+  for (let type = 0; type < pieces.length && !placements.length; type++) {
+    placements = placement(type);
+  }
+  if (!coreDeployed(match.turn)) return placements;
+  const movable = Object.keys(match.board).filter(cell => moves(cell).length || liftOptions(cell).length);
+  return [...placements, ...movable];
+}
+
+function updateBoardCursor(legalCells) {
+  const cells = selection ? destinations : legalCells;
+  // A piece with only a lift available stays focused until Lift is activated.
+  selectableCells = new Set(cells.length || !selection?.from ? cells : [selection.from]);
+  if (selectableCells.has(cursor)) return;
+  const [x, z] = world(cursor ?? match.lastMove ?? '0,0');
+  let nearest = null, distance = Infinity;
+  for (const cell of selectableCells) {
+    const [cx, cz] = world(cell);
+    const candidate = Math.hypot(cx - x, cz - z);
+    if (candidate < distance) {
+      nearest = cell;
+      distance = candidate;
+    }
+  }
+  cursor = nearest;
+}
+
+function moveBoardCursor(direction) {
+  if (!cursor || selectableCells.size < 2) return;
+  const [x, z] = world(cursor);
+  const [nx, nz] = world(neighbor(cursor, direction));
+  const length = Math.hypot(nx - x, nz - z);
+  const dx = (nx - x) / length, dz = (nz - z) / length;
+  let target = cursor, best = Infinity;
+  for (const cell of selectableCells) {
+    const [cx, cz] = world(cell);
+    const sx = cx - x, sz = cz - z;
+    if (sx * dx + sz * dz <= 1e-6) continue;
+    const score = Math.hypot(sx, sz) + 2 * Math.abs(sx * dz - sz * dx);
+    if (score < best) {
+      target = cell;
+      best = score;
+    }
+  }
+  cursor = target;
+}
+
+function selectReserve(type, toggle = true) {
+  rackIndex = type;
+  rack = false;
+  if (toggle && selection?.type === type) return clearSelection();
+  const targets = placement(type);
+  if (!targets.length) {
+    notice = !coreDeployed(match.turn) && match.turns[match.turn] >= 3
+      ? 'Deploy your Core this turn.' : 'No legal placements for this piece.';
+    refresh();
+    return;
+  }
+  pendingAction = null;
+  selection = { type };
+  destinations = targets;
+  if (!targets.includes(cursor)) cursor = targets[0];
+  notice = '';
+  refresh();
+  sound(510, 0.07, 'sine', 680, 0.12);
+}
+
+function actionTile(action) {
+  return action.from ? top(match.board[action.from]) : { side: match.turn, type: action.type };
+}
+
+function stageAction(cell) {
+  if (!selection || !destinations.includes(cell) || (selection.lifting && !selection.source)) return;
+  cursor = cell;
+  pendingAction = { to: cell, from: selection.source ?? selection.from,
+    type: selection.type, lift: selection.lifting };
+  const name = pieces[actionTile(pendingAction).type].name;
+  const verb = pendingAction.lift ? 'Set down' : pendingAction.from ? 'Move' : 'Place';
+  notice = verb + ' ' + name + ' here?';
+  refresh();
+}
+
+function confirmAction() {
+  if (state !== 'playing' || computerTurn() || !pendingAction) return;
+  const { from, to, type, lift } = pendingAction;
+  const targets = lift
+    ? liftOptions(selection?.from).find(option => option.source === from)?.targets ?? []
+    : from ? moves(from) : placement(type);
+  if (!targets.includes(to)) return clearSelection();
+  playBoardAction(pendingAction);
+}
+
+function activate(cell) {
+  if (selection && destinations.includes(cell)) {
+    if (selection.lifting && !selection.source) {
+      const option = liftOptions(selection.from).find(option => option.source === cell);
+      selection.source = cell;
+      destinations = option.targets;
+      cursor = destinations[0];
+      notice = 'Choose an open hex to set the piece down.';
+      refresh();
+      return;
+    }
+    stageAction(cell);
+  } else if (match.board[cell]) {
+    selectBoardPiece(cell);
+  } else {
+    notice = selection ? 'Choose a highlighted hex.' : 'Choose a reserve to deploy here.';
+    refresh();
+  }
+}
+
+function selectBoardPiece(cell, toggle = true) {
+  if ((toggle && selection?.from === cell) || top(match.board[cell])?.side !== match.turn) return clearSelection();
+  const targets = moves(cell);
+  const canLift = liftOptions(cell).length > 0;
+  pendingAction = null;
+  selection = targets.length || canLift ? { from: cell } : null;
+  destinations = targets;
+  cursor = cell;
+  notice = canLift ? (targets.length ? 'Move or lift a neighboring piece.' : 'Lift a neighboring piece.') :
+    targets.length ? '' : match.lifted === cell ? 'This piece was lifted and must sit out this turn.' :
+    coreDeployed(match.turn) ? 'This piece has no legal moves.' : 'Deploy your Core before moving pieces.';
+  refresh();
+  if (selection) sound(410, 0.07, 'sine', 560, 0.12);
+}
+
+function clickBoard(cell) {
+  if (selectableCells.has(cell)) {
+    rack = false;
+    cursor = cell;
+    activate(cell);
+  } else if (match.board[cell]) {
+    rack = false;
+    selectBoardPiece(cell);
+  }
+}
+
+function boardAfter(position, { from, to, type }) {
+  const piece = from ? top(position.board[from]) : { side: position.turn, type };
+  const board = from ? withoutTop(position.board, from) : { ...position.board };
+  board[to] = [...(board[to] ?? []), piece];
+  return board;
+}
+
+function playBoardAction(action) {
+  match.board = boardAfter(match, action);
+  match.lastMove = action.to;
+  match.lifted = action.lift ? action.to : null;
+  finishTurn(false);
+}
+
+function playerName(side) {
+  return match.mode === 'computer' && side === 1 ? 'Computer' : teams[side];
+}
+
+function resetComputerTurn() {
+  computer.search = null;
+  computer.wait = 0;
+}
+
+function computerTurn() {
+  return match.mode === 'computer' && match.turn === 1;
+}
+
+function* legalActions(position) {
+  for (let type = 0; type < pieces.length; type++) {
+    for (const to of placement(type, position)) yield { to, type };
+  }
+  for (const from of Object.keys(position.board)) {
+    for (const to of moves(from, position)) yield { from, to };
+    for (const { source, targets } of liftOptions(from, position)) {
+      for (const to of targets) yield { from: source, to, lift: true };
+    }
+  }
+}
+
+function computerPositionAfter(position, action) {
+  return {
+    board: boardAfter(position, action),
+    turn: 1 - position.turn,
+    turns: position.turns.map((count, side) => count + Number(side === position.turn)),
+    lastMove: action.to,
+    lifted: action.lift ? action.to : null,
+  };
+}
+
+function evaluateComputerBoard(board) {
+  const cores = [null, null];
+  const activePieces = [[], []];
+  const deployed = [0, 0];
+  for (const [cell, stack] of Object.entries(board)) {
+    activePieces[top(stack).side].push(cell);
+    for (const piece of stack) {
+      deployed[piece.side]++;
+      if (piece.type === 0) cores[piece.side] = cell;
+    }
+  }
+
+  const crowding = cores.map(cell => cell === null ? 0 :
+    neighbors(cell).filter(adjacent => board[adjacent]).length);
+  if (crowding.includes(6)) {
+    return { terminal: true, score: (Number(crowding[0] === 6) - Number(crowding[1] === 6)) * 10000 };
+  }
+
+  const pressure = [0, 0, 2, 6, 15, 38];
+  let score = pressure[crowding[0]] - 1.18 * pressure[crowding[1]];
+  score += 1.5 * (deployed[1] - deployed[0]);
+  score += 0.45 * (activePieces[1].length - activePieces[0].length);
+  if (cores[1]) score += 4.5;
+  if (cores[0]) score -= 4.5;
+
+  for (const side of [0, 1]) {
+    const opposingCore = cores[1 - side];
+    if (!opposingCore) continue;
+    const advantage = side === 1 ? 1 : -1;
+    const [q, r] = coords(opposingCore);
+    for (const cell of activePieces[side]) {
+      if (cell === cores[side]) continue;
+      const [cq, cr] = coords(cell);
+      const distance = Math.max(Math.abs(cq - q), Math.abs(cr - r), Math.abs(cq + cr - q - r));
+      score += advantage * Math.max(0, 3 - distance) * 0.8;
+    }
+    if (top(board[opposingCore]).side === side) score += advantage * 6;
+  }
+  return { terminal: false, score };
+}
+
+function* chooseComputerAction(position) {
+  const candidates = [];
+  for (const action of legalActions(position)) {
+    const next = computerPositionAfter(position, action);
+    const evaluation = evaluateComputerBoard(next.board);
+    if (evaluation.terminal && evaluation.score > 0) return action;
+    candidates.push({ action, next, ...evaluation, variation: 0.12 * random() });
+    yield;
+  }
+
+  // Compare likely candidates against the opponent's strongest immediate reply.
+  candidates.sort((a, b) => b.score + b.variation - a.score - a.variation);
+  let best = null, bestScore = -Infinity;
+  for (const candidate of candidates.slice(0, 8)) {
+    let worstReply = Infinity;
+    if (!candidate.terminal) {
+      for (const reply of legalActions(candidate.next)) {
+        const { score } = evaluateComputerBoard(boardAfter(candidate.next, reply));
+        worstReply = Math.min(worstReply, score);
+        yield;
+        if (0.25 * candidate.score + 0.75 * worstReply + candidate.variation <= bestScore) break;
+      }
+    }
+    if (worstReply === Infinity) worstReply = candidate.score;
+    const score = 0.25 * candidate.score + 0.75 * worstReply + candidate.variation;
+    if (score > bestScore) {
+      best = candidate.action;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+function updateComputer(dt) {
+  computer.wait += dt;
+  if (computer.wait < 0.38) return;
+  computer.search ??= chooseComputerAction(match);
+  // Slice the search across frames so the interface stays responsive.
+  for (let i = 0; i < 6; i++) {
+    const result = computer.search.next();
+    if (!result.done) continue;
+    if (result.value) playBoardAction(result.value);
+    else finishTurn(true);
+    return;
+  }
+}
+
+function finishTurn(passed) {
+  if (passed) {
+    match.lastMove = null;
+    match.lifted = null;
+  }
+  match.turns[match.turn]++;
+  match.turn = 1 - match.turn;
+  match.passes = passed ? match.passes + 1 : 0;
+  selection = null;
+  pendingAction = null;
+  rack = false;
+  destinations = [];
+  notice = passed ? playerName(1 - match.turn) + ' passed.' : '';
+  resetComputerTurn();
+  const surrounded = Object.entries(match.board).filter(([cell, stack]) =>
+    stack.some(piece => piece.type === 0) && neighbors(cell).every(adjacent => match.board[adjacent])
+  ).flatMap(([, stack]) => stack.filter(piece => piece.type === 0).map(piece => piece.side));
+  refresh();
+  resized();
+  sound(330, 0.14, 'triangle', 620, 0.12);
+  if (surrounded.length || match.passes === 2) {
+    if (!FIXED_SEED) saved.remove(saveSlot(match.mode));
+    const draw = surrounded.length === 2 || match.passes === 2;
+    endRound(!draw, {
+      title: draw ? 'DRAW' : playerName(1 - surrounded[0]).toUpperCase() + ' WINS',
+      detail: match.passes === 2 ? 'Neither side has a legal play.' : draw
+        ? 'Both Cores are surrounded.' : playerName(surrounded[0]) + ' Core is surrounded.',
+    });
+  } else if (!FIXED_SEED) {
+    saved.set(saveSlot(match.mode), match);
+  }
+}
+
+const world = cell => {
+  const [q, r] = coords(cell);
+  return [Math.sqrt(3) * (q + r / 2), 1.5 * r];
+};
+
+function cellAt(x, z) {
+  const r = z / 1.5;
+  const q = x / Math.sqrt(3) - r / 2;
+  const s = -q - r;
+  let a = Math.round(q), b = Math.round(r);
+  if (Math.abs(a-q) > Math.abs(b-r) && Math.abs(a-q) > Math.abs(Math.round(s)-s)) a = -b - Math.round(s);
+  else if (Math.abs(b-r) > Math.abs(Math.round(s)-s)) b = -a - Math.round(s);
+  return key(a, b);
+}
+
+// One set of paths feeds the reserve tray and the mesh on each tile.
+const art = [
+  // Core: a hexagon nested inside its surrounding ring.
+  ['M12 3 19.8 7.5 19.8 16.5 12 21 4.2 16.5 4.2 7.5Z',
+   'M12 8 15.46 10 15.46 14 12 16 8.54 14 8.54 10Z'],
+  // Orbit: an open hex path around a fixed center.
+  ['M19.8 7.5 12 3 4.2 7.5 4.2 16.5 12 21 19.8 16.5',
+   'M19.8 12 19.8 16.5 15.9 14.25', 'M10.7 12 12 10.7 13.3 12 12 13.3Z'],
+  // Triad: the upper-left, upper-right, and right edges of a hex.
+  ['M4.2 7.5 12 3 19.8 7.5 19.8 16.5'],
+  // Tower: an isometric cap over a second layer.
+  ['M12 3.5 20 8.1 12 12.7 4 8.1Z',
+   'M4 8.1 4 11.6 12 16.2 20 11.6 20 8.1', 'M12 12.7 12 16.2',
+   'M4 14.7 4 16.7 12 21.3 20 16.7 20 14.7', 'M12 19.3 12 21.3'],
+  // Pulse: nested upward chevrons echo the top edges of the tile.
+  ['M5.5 11 12 7.25 18.5 11', 'M5.5 16.5 12 12.75 18.5 16.5'],
+  // Echo: two matching hexes touching at their inner edge.
+  ['M7.4 6.7 12 9.35 12 14.65 7.4 17.3 2.8 14.65 2.8 9.35Z',
+   'M12 9.35 16.6 6.7 21.2 9.35 21.2 14.65 16.6 17.3 12 14.65'],
+  // Traverse: four connected edges form the upper half and sides of a hex.
+  ['M4.2 16.5 4.2 7.5 12 3 19.8 7.5 19.8 16.5'],
+  // Relay: an open transfer arc passes over a stationary hex.
+  ['M4.2 10 12 5.5 19.8 10 19.8 13.5', 'M17.2 12 19.8 13.5 22.4 12',
+   'M12 11.5 15.46 13.5 15.46 17.5 12 19.5 8.54 17.5 8.54 13.5Z'],
+];
+function symbol(type) {
+  return '<svg class="piece-glyph" viewBox="0 0 24 24" aria-hidden="true">' +
+    art[type].map(path => '<path d="' + path + '"/>').join('') + '</svg>';
+}
+
+// Example routes use the same axial coordinates as the board.
+const slideExample = { board: ['0,0'], route: ['-1,0', '-1,1'] };
+const jumpExample = { board: ['0,0', '1,0', '2,0'], route: ['-1,0', '3,0'], air: true };
+const climbExample = { board: ['0,0', '1,0'], route: ['-1,0', '0,0'], raised: ['0,0'], air: true };
+const descendExample = { board: ['0,0', '1,0'], route: ['0,0', '-1,0'], raised: ['0,0'], air: true };
+const relayLiftExample = {
+  board: ['0,0', '-1,0', '0,1'], anchor: { cell: '0,0', type: 7, side: 0 }, blocker: '0,1',
+  mover: 1, route: ['-1,0', '0,0', '1,0'], air: true,
+};
+const moveExamples = [
+  [slideExample],
+  [{ board: ['0,0', '1,0', '2,0'], route: ['-1,0', '-1,1', '0,1', '1,1', '2,1', '3,0'],
+    invalid: { '1,2': 'Too far from the connected edge' }, label: 'Stay on the connected edge' }],
+  [{ board: ['0,0', '1,0', '2,0'], route: ['-1,0', '-1,1', '0,1', '1,1'], numbered: true,
+    invalid: { '-1,1': 'Too soon: one step', '0,1': 'Too soon: two steps' }, label: 'Pass through steps 1 and 2. Land on step 3.' }],
+  [
+    { ...slideExample, label: 'Slide' },
+    { ...climbExample, label: 'Climb' },
+    { ...descendExample, label: 'Step down' },
+  ],
+  [{ ...jumpExample, board: [...jumpExample.board, '-1,1'], invalid: { '-1,-1': 'No piece to jump', '0,1': 'Off the straight jump line', '4,0': 'Past the first empty hex' },
+    label: 'Jump straight over a row. Land on its first empty hex.' }],
+  [
+    { ...slideExample, anchor: { cell: '0,0', type: 0 }, label: 'Core · Slide' },
+    { ...jumpExample, anchor: { cell: '0,0', type: 4 }, label: 'Pulse · Jump' },
+    { ...descendExample, label: 'Stacked · Tower' },
+    { board: ['0,0', '-1,0', '0,-1'], anchor: { cell: '-1,0', type: 5 },
+      donor: '0,0', mover: 1, route: ['0,-1', '-1,0', '-2,1'], air: true, label: 'Copy Relay · Stack on Echo, then set down' },
+  ],
+  [{ board: ['0,0', '1,0'], route: ['-1,0', '0,0', '1,0', '2,0'], air: true, numbered: true,
+    invalid: { '-1,1': 'Too soon: only one step on top' }, label: 'Step onto two occupied hexes before stepping down.' }],
+  [
+    { ...slideExample, label: 'Slide itself' },
+    { ...relayLiftExample, moverSide: 0, label: 'Lift a friendly tile' },
+    { ...relayLiftExample, moverSide: 1, label: 'Lift an enemy tile' },
+  ],
+];
+
+function movementPreview(type) {
+  const echo = type === 5;
+  const examples = moveExamples[type].map(example => {
+    const diagram = movementDiagram(example, type);
+    const caption = example.label ? '<figcaption>' + example.label + '</figcaption>' : '';
+    return '<figure>' + (echo ? caption + diagram : diagram + caption) + '</figure>';
+  });
+  const rejectedKey = moveExamples[type].some(example => example.invalid)
+    ? '<strong class="rejected-key">×</strong> Illegal stop' : '';
+  return `<div class="movement-examples${echo ? ' echo-examples' : ''}">${examples.join('')}</div>
+    <div class="diagram-legend"><span class="landing"></span>Legal landings ${rejectedKey}</div>`;
+}
+
+function movementDiagram({ board, route, anchor, donor, mover, moverSide = 0, blocker, invalid = {}, air, raised = [], numbered }, type) {
+  const [start] = route;
+  const end = route.at(-1);
+  const movingType = mover ?? type;
+  const anchorSide = anchor?.side ?? (mover === undefined ? 1 : 0);
+  const teamStyle = side => ['face', 'rim', 'ink'].map(part =>
+    `--tile-${part}:var(--demo-team-${side}-${part})`).join(';');
+  const layout = Object.fromEntries(board.map(cell => [cell, [{ type: 0 }]]));
+  if (donor) layout[donor] = [{ type: 7, side: 1 }];
+  if (anchor) layout[anchor.cell] = [{ type: anchor.type, side: anchorSide }];
+  layout[start] = [...(raised.includes(start) ? layout[start] : []), { type: movingType, side: moverSide }];
+  const destinations = mover === undefined ? pieceMoves(layout, start) :
+    liftTargets(layout, anchor.cell, start, neighbors(anchor.cell).indexOf(start));
+  const legal = new Set(destinations);
+  const rejected = Object.entries(invalid).filter(([cell]) => !legal.has(cell));
+  const invalidCells = new Set(rejected.map(([cell]) => cell));
+  const positions = new Map([...new Set([...board, ...route, ...destinations, ...invalidCells])]
+    .map(cell => [cell, world(cell).map(value => value * 12)]));
+  const points = [...positions.values()];
+  const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+  const arc = air && !numbered;
+  const headroom = arc ? 23 : 14;
+  const viewBox = [Math.min(...xs) - 14, Math.min(...ys) - headroom,
+    Math.max(...xs) - Math.min(...xs) + 28, Math.max(...ys) - Math.min(...ys) + 14 + headroom].join(' ');
+  const tiles = [...positions].map(([cell, [x,y]]) => {
+    const hex = directions.map((_, i) => {
+      const angle = i * Math.PI / 3;
+      return [x + Math.sin(angle) * 11, y + Math.cos(angle) * 11].join(',');
+    }).join(' ');
+    const classes = ['diagram-tile', board.includes(cell) && (cell !== start || raised.includes(cell)) && 'occupied', (cell === anchor?.cell || cell === donor) && 'anchor',
+      cell === blocker && 'blocked', invalidCells.has(cell) && 'invalid', cell === start && 'start', legal.has(cell) && 'end', cell === end && 'sample'].filter(Boolean).join(' ');
+    const lowerLayer = raised.includes(cell)
+      ? `<polygon class="diagram-tile raised" points="${hex}" transform="translate(0 4)"/>` : '';
+    const ghost = cell === start ? `<polygon class="demo-ghost" points="${hex}" opacity="0.28" aria-hidden="true">
+      <animate attributeName="opacity" dur="3s" repeatCount="indefinite"
+        values="0.28;0.28;0;0" keyTimes="0;0.18;0.79;1"/>
+    </polygon>` : '';
+    const color = cell === anchor?.cell ? teamStyle(anchorSide) : cell === donor ? teamStyle(1) : '';
+    return lowerLayer + `<polygon class="${classes}" points="${hex}" style="${color}"/>` + ghost;
+  }).join('');
+  const crosses = rejected.map(([cell, reason]) => {
+    const [x, y] = positions.get(cell);
+    const offset = numbered && route.includes(cell) ? 6.5 : 0;
+    return `<path class="diagram-cross" d="M-2 -2 2 2 M2 -2 -2 2"
+      transform="translate(${x + offset} ${y - offset})"><title>${reason}</title></path>`;
+  }).join('');
+  const routePoints = route.map(cell => positions.get(cell));
+  const inset = ([x,y], [towardX,towardY]) => {
+    const dx = towardX - x, dy = towardY - y;
+    const scale = 7 / Math.hypot(dx, dy);
+    return [x + dx * scale, y + dy * scale];
+  };
+  const pathPoints = [inset(routePoints[0], routePoints[1]), ...routePoints.slice(1, -1),
+    inset(routePoints.at(-1), routePoints.at(-2))];
+  const [x, y] = pathPoints.at(-1);
+  const [px, py] = pathPoints.at(-2);
+  const angle = Math.atan2(y - py, x - px) * 180 / Math.PI;
+  function diagramGlyph(cell, pieceType, role, side = moverSide) {
+    const [x, y] = positions.get(cell);
+    const backing = role === 'anchor' ? `<circle class="diagram-glyph-backing" cx="${x}" cy="${y}" r="7"/>` : '';
+    return `<g style="${teamStyle(side)}">${backing}<g class="diagram-glyph ${role}" transform="translate(${x} ${y}) scale(.57) translate(-12 -12)">${art[pieceType].map(path => `<path d="${path}"/>`).join('')}</g></g>`;
+  }
+  const glyphs = diagramGlyph(route[0], movingType, 'origin') +
+    diagramGlyph(route.at(-1), movingType, 'landing') +
+    (anchor ? diagramGlyph(anchor.cell, anchor.type, 'anchor', anchorSide) : '') +
+    (donor ? diagramGlyph(donor, 7, 'anchor', 1) : '') +
+    (blocker ? diagramGlyph(blocker, 0, 'blocker') : '');
+  const steps = numbered ? route.slice(1, -1).map((cell, index) => {
+    const [x, y] = positions.get(cell);
+    return `<circle class="diagram-step" cx="${x}" cy="${y}" r="5"/><text class="diagram-step-number" x="${x}" y="${y}">${index + 1}</text>`;
+  }).join('') : '';
+  const [startX, startY] = routePoints[0];
+  const [endX, endY] = routePoints.at(-1);
+  const arcMidpoint = routePoints.length > 2 ? routePoints[1] : [(startX + endX) / 2, (startY + endY) / 2];
+  const lifted = mover !== undefined;
+  // The lift has a real stop on the carrier's hex. A small screen-space
+  // offset shows the raised tier while keeping both tokens aligned.
+  const [stackX, stackY] = lifted ? positions.get(anchor.cell) : [0, 0];
+  const tierY = stackY - 6;
+  const motionPath = lifted
+    ? `M ${startX} ${startY} L ${stackX} ${tierY} L ${endX} ${endY}`
+    : arc
+      ? `M ${startX} ${startY} Q ${arcMidpoint[0]} ${arcMidpoint[1] - (raised.length ? 13 : 28)} ${endX} ${endY}`
+      : 'M ' + routePoints.map(point => point.join(' ')).join(' L ');
+  const motionTimes = ['0', '0.18'];
+  const motionProgress = ['0', '0'];
+  const stackStart = '0.38';
+  const stackEnd = '0.61';
+  if (lifted) {
+    const up = Math.hypot(stackX - startX, tierY - startY);
+    const down = Math.hypot(endX - stackX, endY - tierY);
+    const stackedAt = up / (up + down);
+    motionTimes.push(stackStart, stackEnd);
+    motionProgress.push(stackedAt, stackedAt);
+  }
+  if (numbered) {
+    const steps = routePoints.length - 1;
+    for (let i = 1; i < steps; i++) {
+      const reachedAt = 0.18 + 0.58 * i / steps;
+      motionTimes.push(reachedAt, reachedAt + 0.06);
+      motionProgress.push(i / steps, i / steps);
+    }
+  }
+  motionTimes.push('0.76', '1');
+  motionProgress.push('1', '1');
+  const stackedTier = lifted ? `<g class="demo-stack" style="${teamStyle(anchorSide)}" opacity="0" aria-hidden="true">
+    <polygon class="demo-stack-tier" points="0,-8 7,-4 7,4 0,8 -7,4 -7,-4"
+      transform="translate(${stackX} ${tierY + 3})"/>
+    <text class="demo-stack-label" x="${stackX}" y="${tierY - 11}">On ${pieces[anchor.type].name}</text>
+    <animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete"
+      values="0;1;0;0" keyTimes="0;${stackStart};${stackEnd};1"/>
+  </g>` : '';
+  const movingChip = `<g class="demo-chip" style="${teamStyle(moverSide)}" aria-hidden="true">
+    <polygon points="0,-8 7,-4 7,4 0,8 -7,4 -7,-4"/>
+    <g class="diagram-glyph" transform="scale(.52) translate(-12 -12)">${art[movingType].map(path => `<path d="${path}"/>`).join('')}</g>
+    <animate attributeName="opacity" dur="3s" repeatCount="indefinite"
+      values="1;1;0;0" keyTimes="0;0.93;0.99;1"/>
+    <animateMotion path="${motionPath}" dur="3s" repeatCount="indefinite" calcMode="linear"
+      keyTimes="${motionTimes.join(';')}" keyPoints="${motionProgress.join(';')}"/>
+  </g>`;
+  return `<svg class="movement-diagram" viewBox="${viewBox}" role="img" aria-label="${pieces[movingType].name}: ${destinations.length} legal landings. ${rejected.map(([, reason]) => reason).join(". ")}">${tiles}
+    <polyline class="diagram-route ${air ? 'air' : ''}" points="${pathPoints.map(point => point.join(',')).join(' ')}"/>
+    <path class="diagram-route" d="M-4 -3 0 0 -4 3" transform="translate(${x} ${y}) rotate(${angle})"/>${steps}${crosses}${glyphs}${stackedTier}${movingChip}
+  </svg>`;
+}
+
+function buildRules() {
+  const preview = $('rule-preview');
+  const list = $('rule-pieces');
+  list.innerHTML = pieces.map((piece, type) =>
+    `<button class="rule-name" type="button" data-rule="${type}" aria-controls="rule-preview" aria-pressed="false">${symbol(type)}${piece.name}</button>`).join('');
+  const buttons = [...list.querySelectorAll('button')];
+  let shown = -1;
+  function select(type) {
+    if (shown === type) return;
+    const piece = pieces[type];
+    if (shown >= 0) buttons[shown].setAttribute('aria-pressed', 'false');
+    buttons[type].setAttribute('aria-pressed', 'true');
+    preview.innerHTML = `<h2 id="rule-preview-title">${piece.name}</h2><p>${piece.rule}</p>${movementPreview(type)}`;
+    preview.scrollTop = 0;
+    shown = type;
+  }
+  for (const button of buttons) {
+    const type = Number(button.dataset.rule);
+    for (const event of ['pointerenter', 'focus', 'click']) button.addEventListener(event, () => select(type));
+  }
+  select(0);
+}
+
+const stackStep = 0.38;
+function inspectStack(cell) {
+  const stack = match.board[cell];
+  if (!stack || stack.length < 2) return false;
+  $('stack-title').textContent = 'Stack · ' + stack.length + ' pieces';
+  $('stack-list').innerHTML = [...stack].reverse().map((piece, index) => {
+    const material = teamMaterials[piece.side];
+    return `<li><span class="stack-chip" style="--chip-face:#${material.face.color.getHexString()};
+      --chip-rim:#${material.rim.color.getHexString()};--chip-ink:#${material.glyph.color.getHexString()}">${symbol(piece.type)}</span>
+      <span><strong>${pieces[piece.type].name}</strong><small>${teams[piece.side]} · ${index === 0 ? 'Top' :
+        index === stack.length - 1 ? 'Bottom' : 'Layer ' + (stack.length - index)}</small></span></li>`;
+  }).join('');
+  $('stack-dialog').showModal();
+  return true;
+}
+
+function pointedCell() {
+  const hit = pick(pieceLayer.children.filter(tile => tile.visible));
+  if (hit) return hit.object.parent.userData.cell;
+  const point = pickPlane();
+  return point ? cellAt(point.x, point.z) : null;
+}
+
+function glyphGeometry(type) {
+  const vertices = [];
+  for (const path of art[type]) {
+    const points = path.match(/\d+(?:\.\d+)?/g).map(Number);
+    if (path.endsWith('Z')) points.push(...points.slice(0, 2));
+    for (let i = 2; i < points.length; i += 2) {
+      const x1 = (points[i-2] - 12) * 0.064, z1 = (points[i-1] - 12) * 0.064;
+      const x2 = (points[i] - 12) * 0.064, z2 = (points[i+1] - 12) * 0.064;
+      const length = Math.hypot(x2 - x1, z2 - z1);
+      const dx = (z2 - z1) * 0.024 / length, dz = (x1 - x2) * 0.024 / length;
+      const a = [x1 + dx, 0, z1 + dz], b = [x1 - dx, 0, z1 - dz];
+      const c = [x2 - dx, 0, z2 - dz], d = [x2 + dx, 0, z2 + dz];
+      vertices.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  return geometry;
+}
+
+function hex(radius, thickness) {
+  return new THREE.CylinderGeometry(radius, radius, thickness, 6);
+}
+
+function hexRing(inner, outer) {
+  const geometry = new THREE.RingGeometry(inner, outer, 6, 1, Math.PI / 6);
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
+function hexHaloTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = i * Math.PI / 3;
+    context.lineTo(128 + 88 * Math.sin(angle), 128 + 88 * Math.cos(angle));
+  }
+  context.closePath();
+  context.strokeStyle = '#ffffff';
+  context.shadowColor = '#ffffff';
+  context.shadowBlur = 17;
+  context.lineJoin = 'round';
+  context.lineWidth = 9;
+  context.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  return texture;
+}
+
+function showTeamColor() {
+  const color = teamMaterials[match.turn].rim.color;
+  const light = PALETTE.mode === 'light';
+  const contrast = new THREE.Color(light ? '#141522' : '#ffffff');
+  const style = $('interface').style;
+  const team = teamMaterials[match.turn];
+  style.setProperty('--team', '#' + color.getHexString());
+  for (const [part, surface] of [['face', team.face], ['rim', team.rim], ['ink', team.glyph], ['body', team.body]]) {
+    style.setProperty('--active-tile-' + part, '#' + surface.color.getHexString());
+  }
+  legalMaterial.color.copy(color);
+  footprintMaterial.color.copy(color).lerp(contrast, 0.18);
+  eligibleHaloMaterial.color.copy(color);
+  landingMaterial.color.copy(color).lerp(contrast, 0.25);
+  focusMaterial.color.copy(color).lerp(contrast, 0.46);
+  if (pendingAction) {
+    const [x, z] = world(pendingAction.to);
+    const tile = actionTile(pendingAction);
+    const material = teamMaterials[tile.side];
+    actionPreview.position.set(x, height(match.board, pendingAction.to) * stackStep + 0.016, z);
+    actionPreviewFace.material.color.copy(material.face.color);
+    actionPreviewGlyph.material.color.copy(material.glyph.color);
+    actionPreviewGlyph.geometry = glyphs[tile.type];
+  }
+  focusHaloMaterial.color.copy(color);
+}
+
+function applyAppearance() {
+  const dark = PALETTE.mode === 'dark';
+  const base = new THREE.Color(PALETTE.background);
+  const neutral = new THREE.Color(dark ? '#ffffff' : '#000000');
+  const glow = dark ? appearance.glow / 100 : 0;
+  const glowRadius = (glow * 12) + 'px';
+  document.documentElement.style.setProperty('--glow-radius', glowRadius);
+  const haloStrength = Math.sqrt(glow);
+  document.documentElement.style.setProperty('--selection-glow', (haloStrength * 22) + 'px');
+  focusHaloMaterial.opacity = haloStrength * 0.85;
+  selectedHaloMaterial.opacity = haloStrength * 0.95;
+  for (const [index, value] of [appearance.first, appearance.second].entries()) {
+    const color = new THREE.Color(value);
+    const ink = color.clone().lerp(neutral, dark ? 0.12 : 0.25);
+    const material = teamMaterials[index];
+    const lightFace = index === 0;
+    material.face.color.copy(color).lerp(new THREE.Color(lightFace ? '#f5f5f5' : '#161622'), lightFace ? 0.52 : 0.87);
+    material.body.color.copy(material.face.color).lerp(color, lightFace ? 0.36 : 0.24);
+    material.rim.color.copy(ink);
+    material.glyph.color.copy(color).lerp(new THREE.Color(lightFace ? '#101020' : '#ffffff'), lightFace ? 0.87 : 0.5);
+    for (const [part, surface] of [['face', material.face], ['rim', material.rim], ['ink', material.glyph]]) {
+      document.documentElement.style.setProperty(`--demo-team-${index}-${part}`, '#' + surface.color.getHexString());
+    }
+  }
+  grid.visible = appearance.grid > 0;
+  const gridContrast = 0.5 * Math.pow(appearance.grid / 100, 1.65);
+  grid.material.uniforms.tint.value.copy(base).lerp(new THREE.Color(PALETTE.accent), gridContrast);
+  if (bloomPass) bloomPass.strength = glow * 0.85;
+  showTeamColor();
+}
+
+function buildAppearanceSettings() {
+  const dialog = $('settings');
+  const fields = { glow: $('glow'), grid: $('grid-visibility'), pulseLegal: $('pulse') };
+  const colors = ['first', 'second'].map((field, index) => ({
+    field, opponent: index ? 'first' : 'second', opponentName: 'Player ' + (2 - index),
+    player: 'Player ' + (index + 1), pickerId: index ? 'color-two' : 'color-one',
+    presets: [['Theme default', 'theme', defaultAppearance[field]],
+      ...colorPresets.map(([name, value]) => [name, value, value])],
+  }));
+  $('player-colors').innerHTML = colors.map(({ field, player, pickerId, presets }) => `
+    <div class="color-row">
+      <span id="color-label-${field}">${player} color</span>
+      <button type="button" class="color-trigger" id="color-trigger-${field}" popovertarget="color-palette-${field}"
+        aria-labelledby="color-label-${field}">
+        <span class="color-swatch" aria-hidden="true"></span>
+      </button>
+      <div popover class="color-palette" id="color-palette-${field}" role="group" aria-label="${player} color palette">
+        ${presets.map(([name, choice, color]) => `
+          <button class="palette-choice" type="button" data-choice="${choice}" aria-pressed="false">
+            <span class="color-swatch" style="--swatch:${color}" aria-hidden="true"></span>${name}
+          </button>`).join('')}
+        <button class="palette-choice palette-custom" type="button" data-choice="custom" aria-pressed="false">
+          <span class="color-swatch" aria-hidden="true">+</span>Custom
+        </button>
+        <p class="palette-warning" role="status" hidden></p>
+        <input id="${pickerId}" class="custom-picker-input" type="color" tabindex="-1" aria-label="${player} custom color">
+      </div>
+    </div>`).join('');
+  function sync() {
+    for (const { field, pickerId, presets, opponent, opponentName } of colors) {
+      const color = appearance[field];
+      const inferred = presets.find(([, , value]) => value === color)?.[1] ?? 'custom';
+      const remembered = appearance[field + 'Choice'];
+      const choice = remembered === 'custom' || presets.some(([, value]) => value === remembered) ? remembered : inferred;
+      $('color-trigger-' + field).style.setProperty('--swatch', color);
+      $(pickerId).value = validColor(appearance[field + 'Custom']) ? appearance[field + 'Custom'] : color;
+      for (const option of $('color-palette-' + field).querySelectorAll('[data-choice]')) {
+        const value = option.dataset.choice;
+        const preset = presets.find(([, key]) => key === value);
+        const conflict = preset && !colorsDistinct(preset[2], appearance[opponent]);
+        option.setAttribute('aria-pressed', String(value === choice));
+        option.setAttribute('aria-disabled', String(!!conflict));
+        option.title = conflict ? 'Too close to ' + opponentName + '’s color' : '';
+      }
+    }
+    for (const [key, input] of Object.entries(fields)) {
+      if (input.type === 'checkbox') input.checked = appearance[key];
+      else input.value = appearance[key];
+    }
+    $('glow-value').value = appearance.glow + '%';
+    $('grid-value').value = appearance.grid + '%';
+    applyAppearance();
+  }
+  for (const { field, pickerId, presets, opponent, opponentName } of colors) {
+    const trigger = $('color-trigger-' + field);
+    const palette = $('color-palette-' + field);
+    const picker = $(pickerId);
+    const choiceKey = field + 'Choice';
+    const customKey = field + 'Custom';
+    const warning = palette.querySelector('.palette-warning');
+    function acceptColor(color, choice) {
+      if (!colorsDistinct(color, appearance[opponent])) {
+        warning.textContent = 'Choose a color more distinct from ' + opponentName + '’s.';
+        warning.hidden = false;
+        return false;
+      }
+      warning.hidden = true;
+      appearance[field] = color;
+      appearance[choiceKey] = choice;
+      if (choice === 'custom') appearance[customKey] = color;
+      sync();
+      saved.set('appearance', appearance);
+      return true;
+    }
+    palette.addEventListener('toggle', event => {
+      if (event.newState !== 'open') return;
+      warning.hidden = true;
+      const rect = trigger.getBoundingClientRect();
+      const width = palette.offsetWidth, height = palette.offsetHeight;
+      const top = rect.bottom + 6 + height <= innerHeight - 8
+        ? rect.bottom + 6 : Math.max(8, rect.top - height - 6);
+      palette.style.left = Math.max(8, Math.min(innerWidth - width - 8, rect.right - width)) + 'px';
+      palette.style.top = top + 'px';
+    });
+    palette.addEventListener('click', event => {
+      const option = event.target.closest('[data-choice]');
+      if (!option) return;
+      const choice = option.dataset.choice;
+      if (choice === 'custom') {
+        if (typeof picker.showPicker === 'function') picker.showPicker();
+        else picker.click();
+        return;
+      }
+      const value = presets.find(([, key]) => key === choice)[2];
+      if (acceptColor(value, choice)) palette.hidePopover();
+    });
+    picker.addEventListener('input', () => acceptColor(picker.value, 'custom'));
+    picker.addEventListener('change', () => {
+      if (acceptColor(picker.value, 'custom')) palette.hidePopover();
+      else sync();
+    });
+  }
+  for (const [key, input] of Object.entries(fields)) {
+    input.addEventListener('input', () => {
+      appearance[key] = input.type === 'checkbox' ? input.checked :
+        input.type === 'range' ? input.valueAsNumber : input.value;
+      sync();
+      saved.set('appearance', appearance);
+    });
+  }
+  if (PALETTE.mode === 'light') {
+    fields.glow.disabled = true;
+    fields.glow.closest('label').firstChild.textContent = 'Glow (dark themes) ';
+  }
+  for (const button of document.querySelectorAll('[data-settings]')) {
+    button.addEventListener('click', () => {
+      _held.clear();
+      _pressed.clear();
+      _stepPressed.clear();
+      _clicks.clear();
+      _stepClicks.clear();
+      dialog.showModal();
+    });
+  }
+  $('reset-settings').addEventListener('click', () => {
+    Object.assign(appearance, defaultAppearance);
+    sync();
+    saved.set('appearance', appearance);
+  });
+  sync();
+}
+
+function build() {
+  const dark = PALETTE.mode === 'dark';
+  tokenBody = hex(0.91, 0.31);
+  tokenRim = hex(0.89, 0.055);
+  tokenFace = hex(0.81, 0.05);
+  legalTile = new THREE.CircleGeometry(0.986, 6, Math.PI / 6).rotateX(-Math.PI / 2);
+  footprintRing = hexRing(0.965, 1.045);
+  landingRing = hexRing(0.265, 0.34);
+  selectionOutline = hexRing(0.83, 0.98);
+  legalMaterial = new THREE.MeshBasicMaterial({ color: PALETTE.accent, transparent: true,
+    opacity: 0.15, side: THREE.DoubleSide, depthWrite: false });
+  footprintMaterial = new THREE.MeshBasicMaterial({ transparent: true,
+    opacity: 0.63, depthWrite: false, side: THREE.DoubleSide });
+  landingMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  focusMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  selectedMaterial = new THREE.MeshBasicMaterial({ color: PALETTE.yellow, side: THREE.DoubleSide });
+  haloGeometry = new THREE.PlaneGeometry(2.8, 2.8).rotateX(-Math.PI / 2);
+  const haloTexture = hexHaloTexture();
+  const haloOptions = { map: haloTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  focusHaloMaterial = new THREE.MeshBasicMaterial({ ...haloOptions, color: PALETTE.accent });
+  eligibleHaloMaterial = new THREE.MeshBasicMaterial({ ...haloOptions, opacity: 0 });
+  selectedHaloMaterial = new THREE.MeshBasicMaterial({ ...haloOptions, color: PALETTE.yellow });
+  glyphs = pieces.map((_, i) => glyphGeometry(i));
+  teamDot = hex(0.05, 0.015);
+  teamMaterials = teams.map(() => ({
+    body: new THREE.MeshStandardMaterial({ roughness: 0.48 }),
+    rim: new THREE.MeshBasicMaterial(),
+    face: new THREE.MeshBasicMaterial(),
+    glyph: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+  }));
+  const vertices = [];
+  for (let q = -25; q <= 25; q++) {
+    for (let r = -25; r <= 25; r++) {
+      const [x, z] = world(key(q, r));
+      for (let i = 0; i < 3; i++) {
+        for (const angle of [i * Math.PI / 3, (i+1) * Math.PI / 3]) {
+          vertices.push(x + Math.sin(angle), -0.04, z + Math.cos(angle));
+        }
+      }
+    }
+  }
+  const gridGeometry = new THREE.BufferGeometry();
+  gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const gridMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      tint: { value: new THREE.Color(PALETTE.accent) },
+      center: { value: new THREE.Vector2() },
+      fadeRange: { value: new THREE.Vector2(1.8, 7.3) },
+    },
+    vertexShader: `
+      varying vec2 boardPosition;
+      void main() {
+        boardPosition = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 tint;
+      uniform vec2 center;
+      uniform vec2 fadeRange;
+      varying vec2 boardPosition;
+      void main() {
+        float distanceFromPlay = length(boardPosition - center);
+        float opacity = 1.0 - smoothstep(fadeRange.x, fadeRange.y, distanceFromPlay);
+        gl_FragColor = vec4(tint, opacity);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  grid = new THREE.LineSegments(gridGeometry, gridMaterial);
+  actionPreview = new THREE.Group();
+  const previewOptions = { transparent: true, depthWrite: false, side: THREE.DoubleSide };
+  actionPreviewFace = new THREE.Mesh(tokenBody, new THREE.MeshBasicMaterial({ ...previewOptions, opacity: 0.66 }));
+  actionPreviewFace.position.y = 0.16;
+  actionPreviewGlyph = new THREE.Mesh(glyphs[0], new THREE.MeshBasicMaterial({ ...previewOptions, opacity: 0.95 }));
+  actionPreviewGlyph.position.y = 0.328;
+  actionPreviewGlyph.renderOrder = 2;
+  actionPreview.add(actionPreviewFace, actionPreviewGlyph);
+  actionPreview.visible = false;
+  cursorMesh = new THREE.Group();
+  const focusShadow = new THREE.Mesh(hexRing(0.865, 1.045),
+    new THREE.MeshBasicMaterial({ color: PALETTE.background, side: THREE.DoubleSide }));
+  const focusRing = new THREE.Mesh(hexRing(0.915, 1.015), focusMaterial);
+  focusRing.position.y = 0.006;
+  const focusHalo = new THREE.Mesh(haloGeometry, focusHaloMaterial);
+  focusHalo.position.y = 0.008;
+  cursorMesh.add(focusShadow, focusRing, focusHalo);
+  markerLayer = new THREE.Group();
+  pieceLayer = new THREE.Group();
+  scene.add(grid, markerLayer, pieceLayer, cursorMesh, actionPreview);
+  if (dark) {
+    composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, 0.3, 0.23);
+    composer.addPass(bloomPass);
+    composer.addPass(new THREE.OutputPass());
+  }
+
+  buildAppearanceSettings();
+  buildRules();
+
+  $('reserve').innerHTML = pieces.map((piece, i) => `
+    <div class="reserve-slot">
+      <button type="button" data-type="${i}">
+        <kbd aria-hidden="true">${i+1}</kbd>
+        <span class="reserve-art" aria-hidden="true">
+          ${Array.from({ length: piece.count }, (_, layer) =>
+            '<i class="reserve-layer" data-layer="' + (piece.count - layer - 1) +
+            '" style="--layer:' + (piece.count - layer - 1) + '"></i>').join('')}
+          ${symbol(i)}
+        </span>
+        <span class="reserve-name">${piece.name}</span><b aria-hidden="true"></b>
+      </button>
+      <button type="button" class="reserve-info" data-info="${i}" aria-label="${piece.name} rules"
+        aria-controls="reserve-help" aria-expanded="false">i</button>
+    </div>`).join('');
+  setupReserveInput();
+  setupReserveInfo();
+  $('pass').addEventListener('click', () => { if (state === 'playing' && !computerTurn() && !legalBoardCells().length) finishTurn(true); });
+  $('lift').addEventListener('click', startLift);
+  $('clear').addEventListener('click', clearSelection);
+  $('confirm-action').addEventListener('click', confirmAction);
+  $('play').addEventListener('click', () => startRound('local', true));
+  $('play-cpu').addEventListener('click', () => startRound('computer', true));
+  $('again').addEventListener('click', () => startRound(match.mode, false));
+  $('fresh').addEventListener('click', () => startFresh('local'));
+  $('fresh-cpu').addEventListener('click', () => startFresh('computer'));
+  $('restart').addEventListener('click', () => startFresh(match.mode));
+  $('resume').addEventListener('click', () => show('playing'));
+  $('rules').addEventListener('click', openHelp);
+  $('title-rules').addEventListener('click', openHelp);
+  $('close-help').addEventListener('click', () => show(_helpFrom));
+  const localSave = !FIXED_SEED && saved.get(saveSlot('local'), null);
+  const soloSave = !FIXED_SEED && saved.get(saveSlot('computer'), null);
+  $('start-label').textContent = localSave ? 'Resume two players' : 'Two players';
+  $('cpu-start-label').textContent = soloSave ? 'Resume vs computer' : 'Vs computer';
+  $('fresh').hidden = !localSave;
+  $('fresh-cpu').hidden = !soloSave;
+}
+
+function startFresh(mode) {
+  if (!FIXED_SEED) saved.remove(saveSlot(mode));
+  startRound(mode, false);
+}
+
+function hideReserveInfo() {
+  if (reserveInfo) {
+    $('reserve').querySelector(`[data-info="${reserveInfo.type}"]`).setAttribute('aria-expanded', 'false');
+  }
+  reserveInfo = null;
+  $('reserve-help').hidden = true;
+}
+
+function showReserveInfo(type, pinned = false) {
+  if (state !== 'playing') return;
+  if (reserveInfo?.type !== type) {
+    hideReserveInfo();
+    const piece = pieces[type];
+    $('reserve-help').innerHTML = `<strong>${piece.name}</strong>${piece.rule}${movementPreview(type)}`;
+  }
+  reserveInfo = { type, pinned: pinned || reserveInfo?.pinned || false };
+  $('reserve').querySelector(`[data-info="${type}"]`).setAttribute('aria-expanded', 'true');
+  $('reserve-help').hidden = false;
+}
+
+function toggleReserveInfo(type) {
+  if (reserveInfo?.type === type && reserveInfo.pinned) hideReserveInfo();
+  else showReserveInfo(type, true);
+}
+
+function setupReserveInfo() {
+  for (const button of $('reserve').querySelectorAll('[data-info]')) {
+    const type = Number(button.dataset.info);
+    for (const event of ['pointerenter', 'focus']) button.addEventListener(event, () => showReserveInfo(type));
+    for (const event of ['pointerleave', 'blur']) button.addEventListener(event, () => {
+      if (reserveInfo?.type === type && !reserveInfo.pinned) hideReserveInfo();
+    });
+    button.addEventListener('click', () => toggleReserveInfo(type));
+  }
+}
+
+function setupReserveInput() {
+  const tray = $('reserve');
+  const ghost = $('drag-piece');
+  const canvas = renderer.domElement;
+  let drag = null;
+  let suppressClick = false;
+
+  function dropCell(event) {
+    if (state !== 'playing' || document.elementFromPoint(event.clientX, event.clientY) !== canvas) return null;
+    const active = drag.kind === 'preview' ? pendingAction?.to === drag.source :
+      drag.kind === 'move' ? selection?.from === drag.source && !selection.lifting :
+      drag.kind === 'lift' ? selection?.source === drag.source && selection.lifting :
+      selection?.type === drag.tile.type;
+    if (!active) return null;
+    pointer.set(event.clientX / innerWidth * 2 - 1, 1 - event.clientY * 2 / innerHeight);
+    const cell = pointedCell();
+    return destinations.includes(cell) ? cell : null;
+  }
+
+  function beginDrag(event, surface, kind, tile, source = null) {
+    if (!event.isPrimary || event.button !== 0 || state !== 'playing' || computerTurn() || drag) return false;
+    suppressClick = false;
+    drag = { id: event.pointerId, surface, kind, tile, source,
+      x: event.clientX, y: event.clientY, started: false };
+    _unlockSound();
+    return true;
+  }
+
+  tray.addEventListener('pointerdown', event => {
+    const button = event.target.closest('button[data-type]:enabled');
+    if (button) beginDrag(event, button, 'reserve', { side: match.turn, type: Number(button.dataset.type) });
+  });
+  canvas.addEventListener('pointerdown', event => {
+    if (state !== 'playing' || computerTurn() || event.button !== 0 || drag) return;
+    const cell = pointedCell();
+    let started = false;
+    if (pendingAction && (cell === pendingAction.to || pick(actionPreview.children))) {
+      started = beginDrag(event, canvas, 'preview', actionTile(pendingAction), pendingAction.to);
+    } else if (cell && match.board[cell]) {
+      const liftSource = selection?.lifting &&
+        (selection.source === cell || (!selection.source && destinations.includes(cell)));
+      if (liftSource || moves(cell).length) {
+        started = beginDrag(event, canvas, liftSource ? 'lift' : 'move', top(match.board[cell]), cell);
+      }
+    }
+    if (started) {
+      // Defer a click on a draggable tile until release so a drag can pick it
+      // up without also playing a move or toggling its selection.
+      _clicks.delete(event.button);
+      _stepClicks.delete(event.button);
+    }
+  });
+  tray.addEventListener('click', event => {
+    if (event.target.closest('[data-info]')) return;
+    const button = event.target.closest('.reserve-slot')?.querySelector('button[data-type]');
+    if (!button || (suppressClick && event.detail > 0) || state !== 'playing' || computerTurn()) return;
+    if (button.disabled) {
+      if (selection) clearSelection();
+    } else {
+      selectReserve(Number(button.dataset.type));
+    }
+  });
+
+  function holdTile(event) {
+    if (state !== 'playing' || computerTurn()) return false;
+    if (drag.kind === 'reserve') {
+      if (!placement(drag.tile.type).length) return false;
+      selectReserve(drag.tile.type, false);
+      drag.surface.classList.add('carried');
+      suppressClick = true;
+    } else if (drag.kind === 'preview') {
+      if (pendingAction?.to !== drag.source) return false;
+    } else if (drag.kind === 'move') {
+      if (!moves(drag.source).length) return false;
+      heldBoardCell = drag.source;
+      rack = false;
+      selectBoardPiece(drag.source, false);
+    } else {
+      if (!selection?.lifting) return false;
+      if (!selection.source && !destinations.includes(drag.source)) return false;
+      if (selection.source && selection.source !== drag.source) return false;
+      heldBoardCell = drag.source;
+      if (!selection.source) activate(drag.source);
+      else refresh();
+    }
+    drag.started = true;
+    drag.surface.setPointerCapture(event.pointerId);
+    tray.classList.add('dragging');
+    $('interface').classList.add('drag-active');
+    ghost.innerHTML = '<div class="drag-cap">' + symbol(drag.tile.type) + '</div>';
+    const material = teamMaterials[drag.tile.side];
+    for (const [part, surface] of [['face', material.face], ['rim', material.rim], ['ink', material.glyph]]) {
+      ghost.style.setProperty('--active-tile-' + part, '#' + surface.color.getHexString());
+    }
+    ghost.hidden = false;
+    return true;
+  }
+
+  document.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.started) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+      if (!holdTile(event)) {
+        drag = null;
+        return;
+      }
+    }
+    if (event.cancelable) event.preventDefault();
+    const target = dropCell(event);
+    if (target) cursor = target;
+    ghost.classList.toggle('valid', !!target);
+    ghost.style.setProperty('--drag-x', event.clientX + 'px');
+    ghost.style.setProperty('--drag-y', event.clientY + 'px');
+  });
+
+  function endDrag(event) {
+    if (!drag || drag.id !== event.pointerId) return;
+    const { started, surface, source, kind } = drag;
+    const released = event.type === 'pointerup';
+    const target = started && released ? dropCell(event) : null;
+    drag = null;
+    if (!started) {
+      if (released && state === 'playing' && !computerTurn() &&
+        (kind === 'move' || (kind === 'lift' && !selection?.source))) clickBoard(source);
+      return;
+    }
+    surface.classList.remove('carried');
+    heldBoardCell = null;
+    ghost.hidden = true;
+    tray.classList.remove('dragging');
+    $('interface').classList.remove('drag-active');
+    if (target) {
+      stageAction(target);
+    } else if (pendingAction) {
+      cursor = pendingAction.to;
+    } else if (kind === 'move' || kind === 'lift') {
+      refresh();
+    }
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+  document.addEventListener('lostpointercapture', endDrag);
+}
+
+function openHelp() {
+  _helpFrom = state;
+  show('help');
+}
+
+function reset(mode = 'local', resume = true) {
+  match = resume && !FIXED_SEED ? saved.get(saveSlot(mode), null) ?? fresh(mode) : fresh(mode);
+  if (!match.board || !Array.isArray(match.turns) || ![0, 1].includes(match.turn)) match = fresh(mode);
+  match.mode = mode;
+  resetComputerTurn();
+  cursor = Object.keys(match.board)[0] ?? '0,0';
+  selection = null;
+  pendingAction = null;
+  destinations = [];
+  rack = false;
+  rackIndex = 0;
+  notice = '';
+  refresh();
+  resized();
+}
+
+function refresh() {
+  hideReserveInfo();
+  pieceLayer.clear();
+  markerLayer.clear();
+  eligibleHalos.length = 0;
+  for (const [cell, stack] of Object.entries(match.board)) {
+    const [x, z] = world(cell);
+    stack.forEach((piece, level) => {
+      const material = teamMaterials[piece.side];
+      const token = new THREE.Group();
+      token.position.set(x, level * stackStep, z);
+      token.userData.cell = cell;
+      token.visible = cell !== heldBoardCell || level !== stack.length - 1;
+      const body = new THREE.Mesh(tokenBody, material.body);
+      body.position.y = 0.16;
+      const rim = new THREE.Mesh(tokenRim, material.rim);
+      rim.position.y = 0.31;
+      const face = new THREE.Mesh(tokenFace, material.face);
+      face.position.y = 0.342;
+      const glyph = new THREE.Mesh(glyphs[piece.type], material.glyph);
+      glyph.position.y = 0.372;
+      token.add(body, rim, face, glyph);
+      const dots = piece.side === 0 ? [0] : [-0.083, 0.083];
+      for (const x of dots) {
+        const dot = new THREE.Mesh(teamDot, material.glyph);
+        dot.position.set(x, 0.376, 0.69);
+        token.add(dot);
+      }
+      pieceLayer.add(token);
+    });
+  }
+  const thinking = computerTurn();
+  const legalCells = thinking ? [] : legalBoardCells();
+  updateBoardCursor(legalCells);
+  for (const cell of selectableCells) {
+    const [x, z] = world(cell);
+    const stackHeight = height(match.board, cell);
+    // Lifting first asks for a piece to pick up. Only mark landings once
+    // the carried piece has been chosen.
+    const canLand = selection && destinations.includes(cell) && (!selection.lifting || selection.source);
+    // The same floor marker works for an empty hex and for one covered by a tile.
+    const fill = new THREE.Mesh(legalTile, legalMaterial);
+    fill.position.set(x, 0.012, z);
+    const edge = new THREE.Mesh(footprintRing, footprintMaterial);
+    edge.position.set(x, 0.014, z);
+    const halo = new THREE.Mesh(haloGeometry, eligibleHaloMaterial);
+    halo.position.set(x, 0.017, z);
+    eligibleHalos.push(halo);
+    markerLayer.add(fill, edge, halo);
+    if (canLand && !stackHeight) {
+      const landing = new THREE.Mesh(landingRing, landingMaterial);
+      landing.position.set(x, 0.042, z);
+      markerLayer.add(landing);
+    }
+  }
+  for (const cell of new Set([selection?.from, selection?.source])) {
+    if (!cell) continue;
+    const [x, z] = world(cell);
+    const ring = new THREE.Mesh(selectionOutline, selectedMaterial);
+    ring.position.set(x, height(match.board, cell) * stackStep + 0.031, z);
+    const halo = new THREE.Mesh(haloGeometry, selectedHaloMaterial);
+    halo.position.copy(ring.position);
+    halo.position.y += 0.004;
+    markerLayer.add(ring, halo);
+  }
+  showTeamColor();
+  const turnLabel = playerName(match.turn) + ' to play';
+  if ($('turn').textContent !== turnLabel) $('turn').textContent = turnLabel;
+  const mandatory = !coreDeployed(match.turn) && match.turns[match.turn] >= 3;
+  const playable = legalCells.length > 0;
+  $('status').textContent = thinking ? 'Computer is thinking…' : notice || (!playable ? 'No legal play. Pass to continue.' :
+    mandatory ? 'Deploy your Core this turn.' : selection ?
+      (destinations.some(cell => match.board[cell]) ? 'Click a highlighted hex or piece to move there.' : 'Choose a highlighted hex.') :
+      !Object.keys(match.board).length ? 'Choose a reserve to open the match.' :
+      coreDeployed(match.turn) ? 'Choose a reserve or a movable piece.' : 'Choose a reserve to deploy.');
+  $('pass').hidden = thinking || playable;
+  $('clear').hidden = !selection;
+  $('clear').textContent = pendingAction ? 'Cancel' : 'Clear';
+  $('confirm-action').hidden = !pendingAction;
+
+  $('lift').hidden = !selection?.from || selection.lifting || !liftOptions(selection.from).length;
+  for (const button of $('reserve').querySelectorAll('[data-type]')) {
+    const type = Number(button.dataset.type);
+    const count = remaining(type);
+    button.querySelector('b').textContent = count;
+    button.setAttribute('aria-label', pieces[type].name + ', ' + count + ' available, key ' + (type + 1));
+    for (const layer of button.querySelectorAll('.reserve-layer')) {
+      layer.hidden = Number(layer.dataset.layer) >= count;
+    }
+    button.disabled = thinking || !count || (mandatory && type !== 0);
+    button.classList.toggle('depleted', !count);
+    button.classList.toggle('chosen', selection?.type === type);
+    button.classList.toggle('focused', rack && rackIndex === type);
+  }
+}
+
+function resized() {
+  if (!match) return;
+  if (composer) composer.setSize(innerWidth, innerHeight);
+  const cells = Object.keys(match.board).flatMap(cell => [cell, ...neighbors(cell), ...neighbors(cell).flatMap(neighbors)]);
+  const points = (cells.length ? cells : ['0,0']).map(world);
+  const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+  const centerX = (maxX + minX) / 2, centerZ = (maxZ + minZ) / 2;
+  const radius = Math.max(1.8, ...points.map(([x, z]) => Math.hypot(x - centerX, z - centerZ)));
+  grid.material.uniforms.center.value.set(centerX, centerZ);
+  grid.material.uniforms.fadeRange.value.set(radius * 0.68, radius + 4.5);
+  fitCamera(Math.max(16, maxX - minX + 3), Math.max(10, maxZ - minZ + 3), {
+    target: [centerX, 0, centerZ], tilt: 1.24, margin: 0.69,
+  });
+}
+
+function clearSelection() {
+  selection = null;
+  pendingAction = null;
+  destinations = [];
+  notice = '';
+  refresh();
+}
+
+function update(dt) {
+  if (wasPressed('help')) return openHelp();
+  if ($('interface').classList.contains('drag-active')) return;
+  if (wasPressed('lift')) return startLift();
+  if (wasPressed('inspect')) {
+    const reserveType = rack ? rackIndex : selection?.type;
+    if (reserveType !== undefined) toggleReserveInfo(reserveType);
+    else if (!inspectStack(pointedCell())) inspectStack(cursor);
+    return;
+  }
+  if (computerTurn()) return updateComputer(dt);
+  if (wasClicked(2)) {
+    if (!inspectStack(pointedCell())) clearSelection();
+    return;
+  }
+  if (wasPressed('cancel')) return clearSelection();
+  if (wasPressed('pass') && !legalBoardCells().length) return finishTurn(true);
+  for (let i = 0; i < pieces.length; i++) if (wasPressed('reserve' + i)) return selectReserve(i);
+  if (wasClicked(0)) {
+    const cell = pointedCell();
+    if (cell) clickBoard(cell);
+    return;
+  }
+  if (wasPressed('rack')) {
+    rack = !rack;
+    refresh();
+    return;
+  }
+  const direction = ['right', 'down', 'southwest', 'left', 'up', 'northeast'].findIndex(wasPressed);
+  if (direction !== -1) {
+    if (rack) {
+      rackIndex = (rackIndex + (direction < 3 ? 1 : -1) + pieces.length) % pieces.length;
+      refresh();
+    } else {
+      moveBoardCursor(direction);
+      if (pendingAction && cursor !== pendingAction.to) stageAction(cursor);
+    }
+  }
+  if (wasPressed('action')) {
+    if (rack) selectReserve(rackIndex);
+    else if (pendingAction) confirmAction();
+    else if (cursor) activate(cursor);
+  }
+}
+
+function draw(dt) {
+  elapsed += dt;
+  $('interface').hidden = state !== 'playing';
+  markerLayer.visible = state === 'playing';
+  actionPreview.visible = state === 'playing' && pendingAction !== null &&
+    !$('interface').classList.contains('drag-active');
+  cursorMesh.visible = state === 'playing' && !rack && cursor !== null;
+  if (cursorMesh.visible) {
+    const [x, z] = world(cursor);
+    cursorMesh.position.set(x, 0.042 + height(match.board, cursor) * stackStep, z);
+  }
+  const animated = appearance.pulseLegal && !reduceBoardMotion.matches;
+  const breath = animated ? 0.5 + 0.5 * Math.sin(elapsed * 2.8) : 0.48;
+  legalMaterial.opacity = (selection ? 0.135 : 0.085) + breath * 0.19;
+  footprintMaterial.opacity = 0.16 + breath * 0.56;
+  eligibleHaloMaterial.opacity = focusHaloMaterial.opacity * (0.24 + breath * 0.65);
+  for (const halo of eligibleHalos) halo.scale.setScalar(1.04 + 0.12 * breath);
+}
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  if (next !== 'playing') hideReserveInfo();
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound(mode = state === 'title' ? 'local' : match.mode, resume = state === 'title') {
+  reset(mode, resume);
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (wasPressed('pause') || wasPressed('help')) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
+    history.back();                                      // back to Game Vibes, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(code => screenInput(code));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += document.querySelector('dialog[open]') ? 0 : dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer && appearance.glow > 0) composer.render();
+  else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
