@@ -40,7 +40,7 @@
   #title > div {
     position: relative; width: min(570px, calc(100vw - 28px)); box-sizing: border-box;
     max-width: none; padding: clamp(20px, 5vw, 42px);
-    background: radial-gradient(ellipse at 50% -35%, color-mix(in srgb, var(--accent) 15%, var(--background)), var(--panel) 75%);
+    background: radial-gradient(ellipse at 50% -35%, color-mix(in srgb, var(--accent) var(--title-tint, 15%), var(--background)), var(--panel) 75%);
   }
   #title h1 { margin-top: 16px; }
   .hive-credit { margin: 16px 0 0; font-size: 12px; }
@@ -255,6 +255,15 @@
     max-height: 90vh; overflow: auto;
   }
   #settings::backdrop, #stack-dialog::backdrop { background: color-mix(in srgb, var(--background) 52%, transparent); }
+  #settings {
+    position: fixed; inset: 12px 12px auto auto; margin: 0; width: min(350px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px); padding: 16px; box-shadow: 0 8px 24px #0004;
+  }
+  #settings::backdrop { background: transparent; }
+  body:has(#settings[open]) .screen { visibility: hidden; }
+  @media (max-width: 700px) {
+    #settings { inset: auto 8px 8px; width: auto; max-width: none; max-height: 52dvh; }
+  }
   #settings h2 { margin: 0 0 15px; font-size: 24px; }
   #settings h3 { margin: 0; font-size: 14px; }
   #settings .theme-note { margin: 4px 0 8px; font-size: 12px; }
@@ -263,6 +272,18 @@
   #settings input { accent-color: var(--accent); }
   #settings select { color: var(--foreground); background: var(--panel); border: 1px solid var(--line);
     border-radius: 8px; padding: 5px 8px; font: inherit; }
+  .appearance-options { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 3px;
+    padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--background); }
+  #settings .appearance-options { margin: 6px 0 15px; }
+  .appearance-options button { display: flex; justify-content: center; align-items: center; gap: 5px;
+    padding: 7px 5px; border-color: transparent; background: transparent; white-space: nowrap; font-size: 12px; }
+  .appearance-options .ui-icon { width: 15px; height: 15px; flex: none; }
+  .appearance-options button[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 13%, var(--panel)); }
+  .appearance-options button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  #quick-appearance { position: fixed; inset: auto; margin: 0; padding: 8px; width: min(290px, calc(100vw - 16px));
+    box-sizing: border-box; color: var(--foreground); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; box-shadow: 0 8px 24px #0004; }
   #settings input[type="range"] { width: min(32vw, 135px); }
   .color-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .color-trigger { display: grid; place-items: center; width: 42px; height: 31px; padding: 3px; }
@@ -313,6 +334,9 @@
     <path d="M4 6h16M4 12h16M4 18h16"/>
     <path d="M9 3.5v5m6 1v5m-5 1v5" stroke-width="2.8"/>
   </symbol>
+  <symbol id="icon-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+  <symbol id="icon-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="icon-dark" viewBox="0 0 24 24"><path d="M20.5 15A8.5 8.5 0 0 1 9 3.5 8.5 8.5 0 1 0 20.5 15Z"/></symbol>
   <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="icon-local" viewBox="0 0 24 24"><path d="m7 4 5 3v6l-5 3-5-3V7Zm10 4 5 3v6l-5 3-5-3v-6Z"/></symbol>
   <symbol id="icon-computer" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><path d="m12 9 3 1.7v3.6L12 16l-3-1.7v-3.6Z"/></symbol>
@@ -396,6 +420,8 @@
 </div></div>
 <dialog id="settings" aria-labelledby="settings-title">
   <h2 id="settings-title">Settings</h2>
+  <h3 id="appearance-label">Appearance</h3>
+  <div class="appearance-options" role="group" aria-labelledby="appearance-label"></div>
   <h3>Player colors</h3>
   <p class="theme-note">Omarchy theme colors are used by default. Choose a swatch to override either player.</p>
   <div id="player-colors"></div>
@@ -414,6 +440,9 @@
     <form method="dialog"><button class="primary">Done</button></form>
   </div>
 </dialog>
+<div id="quick-appearance" popover>
+  <div class="appearance-options" role="group" aria-label="Appearance"></div>
+</div>
 
 <dialog id="stack-dialog" aria-labelledby="stack-title">
   <h2 id="stack-title">Stack</h2>
@@ -430,11 +459,20 @@
 // every colour in the game from PALETTE.
 // =============================================================================
 const NAME = 'neon-circuit';
-const PALETTE = themed({
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+const systemPalette = themed({
   mode: 'dark',
   background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
   red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
 });
+const storedMode = saved.get('display-mode', 'system');
+const displayMode = ['light', 'dark'].includes(storedMode) ? storedMode : 'system';
+const PALETTE = paletteForMode(systemPalette, displayMode);
 const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
 const formatScore = value => Math.floor(value).toLocaleString();
 const KEY_REPEAT = true;                 // true: a held move key repeats, for cursors on boards and cards
@@ -464,13 +502,6 @@ function themed(fallback) {
 }
 
 for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
-
-// Saved data. Storage can fail or hold junk; the game must still run.
-const saved = {
-  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
-  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
-};
 
 // Seeded randomness, so #seed=1 plays the same round on every run.
 const FIXED_SEED = launchParam('seed') !== null;
@@ -659,6 +690,25 @@ const colorPresets = [
   ['Teal', '#009e73'], ['Rose', '#cc79a7'], ['Vermilion', '#d55e00'],
 ];
 const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+
+function paletteForMode(palette, mode) {
+  const effectiveMode = mode === 'system' ? palette.mode : mode;
+  const dark = effectiveMode === 'dark';
+  const followsPalette = effectiveMode === palette.mode;
+  if (dark && followsPalette) return palette;
+
+  const background = followsPalette ? new THREE.Color(palette.background) :
+    new THREE.Color(dark ? '#000000' : '#ffffff')
+      .lerp(new THREE.Color(palette.foreground), dark ? 0.28 : 0.12);
+  const foreground = followsPalette ? new THREE.Color(palette.foreground) :
+    new THREE.Color(dark ? '#ffffff' : '#000000').lerp(new THREE.Color(palette.background), 0.22);
+  if (!dark) background.lerp(foreground, 0.17);
+  const muted = followsPalette
+    ? background.clone().lerp(new THREE.Color(palette.muted), 0.5)
+    : background.clone().lerp(foreground, 0.12);
+  return { ...palette, mode: effectiveMode, background: '#' + background.getHexString(),
+    foreground: '#' + foreground.getHexString(), muted: '#' + muted.getHexString() };
+}
 
 // Linear sRGB to Oklab: https://bottosson.github.io/posts/oklab/
 function colorLab(color) {
@@ -1556,12 +1606,18 @@ function showTeamColor() {
   focusHaloMaterial.color.copy(color);
 }
 
+function lightBoardSurface() {
+  return new THREE.Color(PALETTE.background)
+    .lerp(new THREE.Color(PALETTE.foreground), 0.22)
+    .lerp(new THREE.Color(PALETTE.accent), 0.12);
+}
+
 function applyAppearance() {
   const dark = PALETTE.mode === 'dark';
   const style = boardStyles[appearance.boardStyle];
   const base = new THREE.Color(PALETTE.background);
   const foreground = new THREE.Color(PALETTE.foreground);
-  const lightSurface = (dark ? foreground : base).clone().lerp(new THREE.Color('#ffffff'), 0.55);
+  const lightSurface = (dark ? foreground : base).clone().lerp(new THREE.Color('#ffffff'), dark ? 0.55 : 0.24);
   const darkSurface = (dark ? base : foreground).clone().lerp(new THREE.Color('#000000'), dark ? 0.72 : 0.55);
   const glow = dark ? appearance.glow / 100 : 0;
   const glowRadius = (glow * 12) + 'px';
@@ -1584,15 +1640,66 @@ function applyAppearance() {
     }
   }
   grid.visible = appearance.grid > 0;
-  const gridInk = new THREE.Color(PALETTE.accent).lerp(foreground, dark ? 0.18 : 0.5);
-  const gridContrast = style.gridStrength * Math.pow(appearance.grid / 100, style.gridCurve) * (dark ? 1 : 1.25);
-  grid.material.uniforms.tint.value.copy(base).lerp(gridInk, gridContrast);
+  const gridInk = new THREE.Color(PALETTE.accent).lerp(foreground, dark ? 0.18 : 0.62);
+  const gridWeight = style.gridStrength * Math.pow(appearance.grid / 100, style.gridCurve);
+  const gridContrast = dark ? gridWeight : Math.sqrt(gridWeight);
+  grid.material.uniforms.tint.value.copy(dark ? base : lightBoardSurface()).lerp(gridInk, gridContrast);
   if (bloomPass) bloomPass.strength = glow * 0.85;
   showTeamColor();
 }
 
+function buildAppearanceControls() {
+  const quick = $('quick-appearance');
+  const icon = mode => `<svg class="ui-icon" aria-hidden="true"><use href="#icon-${mode}"/></svg>`;
+  const modes = [['system', 'Follow system'], ['light', 'Light'], ['dark', 'Dark']];
+  let trigger;
+  for (const group of document.querySelectorAll('.appearance-options')) {
+    group.innerHTML = modes.map(([mode, label]) => `
+      <button type="button" data-display-mode="${mode}" aria-pressed="${mode === displayMode}"
+        ${group.parentElement === quick && mode === displayMode ? 'autofocus' : ''}>${icon(mode)}${label}</button>
+    `).join('');
+    for (const button of group.querySelectorAll('button')) {
+      button.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.code === 'Space') event.stopPropagation();
+        if (group.parentElement === quick && event.key === 'Escape') {
+          event.stopPropagation();
+          quick.hidePopover();
+          trigger?.focus();
+        }
+      });
+      button.addEventListener('click', () => {
+        const mode = button.dataset.displayMode;
+        if (quick.matches(':popover-open')) quick.hidePopover();
+        if (mode === displayMode) {
+          if (group.parentElement === quick) trigger?.focus();
+          return;
+        }
+        saved.set('display-mode', mode);
+        reloadAppearance(systemPalette);
+      });
+    }
+  }
+  const currentLabel = modes.find(([mode]) => mode === displayMode)[1];
+  for (const toolbar of document.querySelectorAll('.title-tools, .head-actions')) {
+    toolbar.insertAdjacentHTML('afterbegin', `<button type="button" class="icon-button" data-appearance
+      popovertarget="quick-appearance" aria-label="Appearance (${currentLabel})"
+      data-tooltip="Appearance">${icon(displayMode)}</button>`);
+    toolbar.querySelector('[data-appearance]').addEventListener('click', event => {
+      trigger = event.currentTarget;
+      const anchor = trigger.getBoundingClientRect();
+      quick.style.top = (anchor.bottom + 6) + 'px';
+      quick.style.left = Math.max(8, Math.min(anchor.right - 290, innerWidth - 298)) + 'px';
+      _held.clear();
+      _pressed.clear();
+      _stepPressed.clear();
+    });
+  }
+}
+
 function buildAppearanceSettings() {
   const dialog = $('settings');
+  buildAppearanceControls();
+  dialog.addEventListener('close', resized);
   const fields = { boardStyle: $('board-style'), glow: $('glow'), grid: $('grid-visibility'), pulseLegal: $('pulse') };
   const colors = colorFields.map((field, index) => ({
     field, opponent: index ? 'first' : 'second', opponentName: 'Player ' + (2 - index),
@@ -1718,13 +1825,17 @@ function buildAppearanceSettings() {
       _stepPressed.clear();
       _clicks.clear();
       _stepClicks.clear();
-      dialog.showModal();
+      openSettings();
     });
   }
   $('reset-settings').addEventListener('click', () => {
     Object.assign(appearance, defaultAppearance);
     sync();
     saved.set('appearance', appearance);
+    if (displayMode !== 'system') {
+      saved.remove('display-mode');
+      reloadAppearance(systemPalette);
+    }
   });
   sync();
 }
@@ -1734,9 +1845,10 @@ function build() {
   const accent = new THREE.Color(PALETTE.accent);
   const accentLuminance = accent.r * 0.2126 + accent.g * 0.7152 + accent.b * 0.0722;
   const rootStyle = document.documentElement.style;
+  if (!dark) rootStyle.setProperty('--title-tint', '8%');
   rootStyle.setProperty('--on-accent', accentLuminance > 0.179 ? '#000000' : '#ffffff');
   rootStyle.setProperty('--accent-ink', dark ? PALETTE.accent :
-    '#' + accent.lerp(new THREE.Color(PALETTE.foreground), 0.7).getHexString());
+    '#' + accent.clone().lerp(new THREE.Color(PALETTE.foreground), 0.7).getHexString());
   tokenBody = hex(0.91, 0.31);
   tokenRim = hex(0.89, 0.055);
   tokenFace = hex(0.81, 0.05);
@@ -1785,6 +1897,7 @@ function build() {
       tint: { value: new THREE.Color(PALETTE.accent) },
       center: { value: new THREE.Vector2() },
       fadeRange: { value: new THREE.Vector2(1.8, 7.3) },
+      field: { value: false },
     },
     vertexShader: `
       varying vec2 boardPosition;
@@ -1797,16 +1910,38 @@ function build() {
       uniform vec3 tint;
       uniform vec2 center;
       uniform vec2 fadeRange;
+      uniform bool field;
       varying vec2 boardPosition;
       void main() {
         float distanceFromPlay = length(boardPosition - center);
-        float opacity = 1.0 - smoothstep(fadeRange.x, fadeRange.y, distanceFromPlay);
+        float opacity = field
+          ? 1.0 - smoothstep(fadeRange.x * 0.75, fadeRange.y * 1.2, distanceFromPlay)
+          : 1.0 - smoothstep(fadeRange.x, fadeRange.y, distanceFromPlay);
         gl_FragColor = vec4(tint, opacity);
         #include <colorspace_fragment>
       }
     `,
   });
   grid = new THREE.LineSegments(gridGeometry, gridMaterial);
+  if (!dark) {
+    const fieldMaterial = new THREE.ShaderMaterial({
+      vertexShader: gridMaterial.vertexShader,
+      fragmentShader: gridMaterial.fragmentShader,
+      uniforms: {
+        ...gridMaterial.uniforms,
+        tint: { value: lightBoardSurface() },
+        field: { value: true },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
+    const fieldGeometry = new THREE.PlaneGeometry(180, 180).rotateX(-Math.PI / 2);
+    const boardField = new THREE.Mesh(fieldGeometry, fieldMaterial);
+    boardField.position.y = -0.06;
+    boardField.renderOrder = -2;
+    grid.renderOrder = -1;
+    scene.add(boardField);
+  }
   actionPreview = new THREE.Group();
   const previewOptions = { transparent: true, depthWrite: false, side: THREE.DoubleSide };
   actionPreviewFace = new THREE.Mesh(tokenBody, new THREE.MeshBasicMaterial({ ...previewOptions, opacity: 0.66 }));
@@ -2070,24 +2205,39 @@ function openHelp() {
   show('help');
 }
 
+function openSettings() {
+  $('settings').showModal();
+  resized();
+}
+
 // The Studio bridge validates the parent origin before emitting this event.
 // Reload so the renderer, light mode, and bloom start with the same palette.
 function reloadForTheme(event) {
   const incoming = event.detail;
   if (!incoming || typeof incoming !== 'object') return;
-  const palette = { ...PALETTE };
+  const palette = { ...systemPalette };
   for (const key of Object.keys(palette)) {
     const value = incoming[key];
     if (key === 'mode' ? value === 'light' || value === 'dark' : validColor(value)) palette[key] = value;
   }
-  if (Object.keys(palette).every(key => palette[key] === PALETTE[key])) return;
+  if (Object.keys(palette).every(key => palette[key] === systemPalette[key])) {
+    // Studio applies the incoming CSS variables before dispatching the event.
+    for (const [key, value] of Object.entries(PALETTE)) {
+      document.documentElement.style.setProperty(`--${key}`, value);
+    }
+    return;
+  }
+  reloadAppearance(palette);
+}
 
+function reloadAppearance(palette) {
   const params = new URLSearchParams(location.hash.slice(1));
   params.set('palette', JSON.stringify(palette));
   const matchScreen = state === 'help' ? _helpFrom : state;
   if (!FIXED_SEED && (matchScreen === 'playing' || matchScreen === 'paused')) {
     params.set('theme-reload', match.mode + ':' + matchScreen);
   }
+  if ($('settings').open) params.set('reopen-settings', '1');
   history.replaceState(history.state, '', '#' + params);
   location.reload();
 }
@@ -2095,13 +2245,17 @@ function reloadForTheme(event) {
 function resumeAfterThemeReload() {
   const params = new URLSearchParams(location.hash.slice(1));
   const resume = params.get('theme-reload');
-  if (resume === null) return;
+  const reopenSettings = params.has('reopen-settings');
+  if (resume === null && !reopenSettings) return;
   params.delete('theme-reload');
+  params.delete('reopen-settings');
   history.replaceState(history.state, '', '#' + params);
-  const [mode, screen] = resume.split(':');
-  if (FIXED_SEED || !['local', 'computer'].includes(mode) || !['playing', 'paused'].includes(screen)) return;
-  reset(mode);
-  show(screen);
+  const [mode, screen] = (resume ?? '').split(':');
+  if (!FIXED_SEED && ['local', 'computer'].includes(mode) && ['playing', 'paused'].includes(screen)) {
+    reset(mode);
+    show(screen);
+  }
+  if (reopenSettings) openSettings();
 }
 
 function reset(mode = 'local', resume = true) {
@@ -2227,9 +2381,25 @@ function resized() {
   const radius = Math.max(1.8, ...points.map(([x, z]) => Math.hypot(x - centerX, z - centerZ)));
   grid.material.uniforms.center.value.set(centerX, centerZ);
   grid.material.uniforms.fadeRange.value.set(radius * 0.68, radius + 4.5);
+  const settings = $('settings');
+  let previewWidth = innerWidth, previewHeight = innerHeight;
+  if (settings.open) {
+    const bounds = settings.getBoundingClientRect();
+    if (innerWidth <= 700) previewHeight = bounds.top;
+    else previewWidth = bounds.left;
+  }
+  camera.clearViewOffset();
+  camera.aspect = Math.max(1, previewWidth) / Math.max(1, previewHeight);
+  camera.zoom = innerHeight / Math.max(1, previewHeight);
+  camera.updateProjectionMatrix();
   fitCamera(Math.max(16, maxX - minX + 3), Math.max(10, maxZ - minZ + 3), {
     target: [centerX, 0, centerZ], tilt: 1.24, margin: 0.69,
   });
+  if (settings.open) {
+    camera.zoom = 1;
+    camera.setViewOffset(innerWidth, innerHeight, (innerWidth - previewWidth) / 2,
+      (innerHeight - previewHeight) / 2, innerWidth, innerHeight);
+  }
 }
 
 function clearSelection() {
@@ -2298,8 +2468,9 @@ function draw(dt) {
   }
   const animated = appearance.pulseLegal && !reduceBoardMotion.matches;
   const breath = animated ? 0.5 + 0.5 * Math.sin(elapsed * 2.8) : 0.48;
+  const lightBoard = PALETTE.mode === 'light';
   legalMaterial.opacity = (selection ? 0.135 : 0.085) + breath * 0.19;
-  footprintMaterial.opacity = 0.16 + breath * 0.56;
+  footprintMaterial.opacity = (lightBoard ? 0.32 : 0.16) + breath * 0.56;
   eligibleHaloMaterial.opacity = focusHaloMaterial.opacity * (0.24 + breath * 0.65);
   for (const halo of eligibleHalos) halo.scale.setScalar(1.04 + 0.12 * breath);
 }
