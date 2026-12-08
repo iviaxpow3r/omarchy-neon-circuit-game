@@ -13,13 +13,14 @@
   .screen.show { display: grid; }
   .screen > div { padding: 28px 44px; border-radius: 14px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
   .screen button, .screen [data-click] { pointer-events: auto; }
-  .screen h1 { margin: 0 0 16px; font-size: 64px; letter-spacing: 4px; color: var(--accent); }
+  .screen h1 { margin: 0 0 16px; font-size: 64px; letter-spacing: 4px; color: var(--accent-ink); }
   .screen p { margin: 8px 0; font-size: 18px; }
-  .key { color: var(--accent); }
+  .key { color: var(--accent-ink); }
   .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
   :root {
+    color-scheme: var(--mode, dark);
     --ink: color-mix(in srgb, var(--foreground) 86%, var(--background));
-    --panel: color-mix(in srgb, var(--background) 93%, var(--accent));
+    --panel: color-mix(in srgb, var(--background) 84%, var(--muted));
     --line: color-mix(in srgb, var(--foreground) 23%, var(--background));
   }
   body { color: var(--ink); font-family: system-ui, sans-serif; }
@@ -31,7 +32,7 @@
   }
   button:hover, button:focus-visible { border-color: var(--accent); }
   button:disabled { opacity: 0.38; cursor: default; }
-  button.primary { background: var(--accent); color: var(--background); font-weight: 750; }
+  button.primary { background: var(--accent); color: var(--on-accent); font-weight: 750; }
   .screen { pointer-events: auto; background: color-mix(in srgb, var(--background) 58%, transparent); }
   .screen > div { max-width: min(570px, 83vw); padding: clamp(18px, 4vw, 44px); box-shadow: 0 16px 80px #0004; }
   .screen h1 { font-size: clamp(28px, 7vw, 70px); font-weight: 800; letter-spacing: -0.055em; line-height: 0.92; }
@@ -43,7 +44,7 @@
   }
   #title h1 { margin-top: 16px; }
   .hive-credit { margin: 16px 0 0; font-size: 12px; }
-  .hive-credit a { color: var(--accent); text-underline-offset: 0.2em; }
+  .hive-credit a { color: var(--accent-ink); text-underline-offset: 0.2em; }
   #title .title-mark { width: 78px; height: 78px; color: var(--cyan); filter: drop-shadow(0 0 var(--glow-radius, 0px) var(--cyan)); }
   .title-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 5px; }
   .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 22px; text-align: left; }
@@ -71,13 +72,13 @@
   #help h1 { font-size: clamp(25px, 4vw, 37px); margin: 0; }
   .rules-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 8px; margin-top: 14px; }
   .rules-intro div { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: var(--panel); }
-  .rules-intro strong { color: var(--accent); font-size: 13px; }
+  .rules-intro strong { color: var(--accent-ink); font-size: 13px; }
   #help .rules-intro p { margin: 4px 0 0; font-size: 12px; line-height: 1.35; }
   .rules-controls { border-top: 1px solid var(--line); padding-top: 9px; font-size: 12px; }
   .rules-controls summary { cursor: pointer; font-weight: 700; color: var(--foreground); width: max-content; }
   .rules-controls ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px;
     list-style: none; padding: 0; margin: 10px 0 0; }
-  .rules-controls kbd { color: var(--accent); font: 650 11px ui-monospace, monospace; }
+  .rules-controls kbd { color: var(--accent-ink); font: 650 11px ui-monospace, monospace; }
   @media (max-width: 440px) {
     .mode-button { min-height: 54px; padding: 5px 7px; gap: 5px; }
     .mode-button kbd { display: none; }
@@ -177,7 +178,7 @@
   #rule-pieces { display: grid; gap: 4px; align-content: start; }
   .rule-name { display: flex; gap: 6px; align-items: center; padding: 3px 6px; width: 100%; font-size: 13px; text-align: left; }
   .rule-name .piece-glyph { width: 21px; height: 21px; flex: none; }
-  .rule-name[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--panel)); }
+  .rule-name[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--panel)); }
   @media (max-width: 440px) {
     .rule-name { font-size: 11px; gap: 3px; padding-inline: 3px; }
     .rule-name .piece-glyph { width: 17px; height: 17px; }
@@ -235,7 +236,7 @@
     contain: size; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto;
     padding: clamp(7px, 2vw, 14px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
   }
-  #rule-preview h2 { margin: 0; color: var(--accent); font-size: clamp(15px, 3vw, 21px); }
+  #rule-preview h2 { margin: 0; color: var(--accent-ink); font-size: clamp(15px, 3vw, 21px); }
   #rule-preview p { min-height: 3em; margin: 4px 0; font-size: clamp(11px, 1.8vw, 14px); line-height: 1.32; }
   #rule-preview .movement-examples { flex: 1; min-height: 76px; }
   #rule-preview figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
@@ -255,9 +256,13 @@
   }
   #settings::backdrop, #stack-dialog::backdrop { background: color-mix(in srgb, var(--background) 52%, transparent); }
   #settings h2 { margin: 0 0 15px; font-size: 24px; }
+  #settings h3 { margin: 0; font-size: 14px; }
+  #settings .theme-note { margin: 4px 0 8px; font-size: 12px; }
   #settings label { display: flex; gap: 10px; justify-content: space-between; align-items: center; min-height: 37px; }
   #settings output { min-width: 4ch; text-align: right; font: 12px ui-monospace, monospace; }
   #settings input { accent-color: var(--accent); }
+  #settings select { color: var(--foreground); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 5px 8px; font: inherit; }
   #settings input[type="range"] { width: min(32vw, 135px); }
   .color-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .color-trigger { display: grid; place-items: center; width: 42px; height: 31px; padding: 3px; }
@@ -391,7 +396,16 @@
 </div></div>
 <dialog id="settings" aria-labelledby="settings-title">
   <h2 id="settings-title">Settings</h2>
+  <h3>Player colors</h3>
+  <p class="theme-note">Omarchy theme colors are used by default. Choose a swatch to override either player.</p>
   <div id="player-colors"></div>
+  <label>Board style
+    <select id="board-style">
+      <option value="subtle">Subtle</option>
+      <option value="accent">Accent grid</option>
+      <option value="tinted">Tinted tiles</option>
+    </select>
+  </label>
   <label>Glow <span><input id="glow" type="range" min="0" max="100" step="5"><output id="glow-value" for="glow"></output></span></label>
   <label>Grid visibility <span><input id="grid-visibility" type="range" min="0" max="100" step="5"><output id="grid-value" for="grid-visibility"></output></span></label>
   <label>Pulse legal hexes <input id="pulse" type="checkbox"></label>
@@ -670,22 +684,43 @@ function colorsDistinct(first, second) {
   return Math.hypot(0.65 * (l1 - l2), a1 - a2, b1 - b2) >= 0.14;
 }
 
-function secondColor(first) {
-  return [PALETTE.magenta, ...colorPresets.map(([, color]) => color)]
-    .find(color => colorsDistinct(first, color));
+function themeColor(field, opponent) {
+  const roles = field === 'first'
+    ? ['accent', 'cyan', 'blue', 'green', 'yellow', 'orange', 'magenta', 'red']
+    : ['magenta', 'orange', 'green', 'yellow', 'red', 'cyan', 'blue', 'accent'];
+  return [...roles.map(role => PALETTE[role]), ...colorPresets.map(([, color]) => color), '#ffffff', '#000000']
+    .find(color => !opponent || colorsDistinct(color, opponent)).toLowerCase();
 }
 
-const defaultAppearance = { first: PALETTE.cyan, second: secondColor(PALETTE.cyan), firstChoice: null, secondChoice: null,
-  firstCustom: null, secondCustom: null, glow: 15, grid: 35, pulseLegal: true };
+const colorFields = ['first', 'second'];
+const boardStyles = {
+  subtle: { lightTint: 0.18, darkTint: 0.04, gridStrength: 0.42, gridCurve: 1.65 },
+  accent: { lightTint: 0.18, darkTint: 0.04, gridStrength: 0.72, gridCurve: 1.15 },
+  tinted: { lightTint: 0.28, darkTint: 0.13, gridStrength: 0.62, gridCurve: 1.25 },
+};
+const defaultAppearance = { first: themeColor('first'), second: themeColor('second', themeColor('first')),
+  firstChoice: 'theme', secondChoice: 'theme',
+  firstCustom: null, secondCustom: null, boardStyle: 'subtle', glow: 15, grid: 35, pulseLegal: true };
 const appearance = { ...defaultAppearance, ...saved.get('appearance', {}) };
-for (const field of ['first', 'second']) {
-  appearance[field] = validColor(appearance[field]) ? appearance[field].toLowerCase() : defaultAppearance[field];
+if (!Object.hasOwn(boardStyles, appearance.boardStyle)) appearance.boardStyle = defaultAppearance.boardStyle;
+for (const field of colorFields) {
+  const choice = appearance[field + 'Choice'];
+  if (choice === 'custom' && validColor(appearance[field])) appearance[field] = appearance[field].toLowerCase();
+  else if (colorPresets.some(([, value]) => value === choice)) appearance[field] = choice;
+  else appearance[field + 'Choice'] = 'theme';
 }
-if (!colorsDistinct(appearance.first, appearance.second)) {
-  appearance.second = secondColor(appearance.first);
-  appearance.secondChoice = null;
-  saved.set('appearance', appearance);
+
+function resolveTeamColors() {
+  const firstFollowsTheme = appearance.firstChoice === 'theme';
+  if (firstFollowsTheme) {
+    appearance.first = themeColor('first', appearance.secondChoice === 'theme' ? null : appearance.second);
+  }
+  if (appearance.secondChoice === 'theme') appearance.second = themeColor('second', appearance.first);
 }
+
+if (colorFields.every(field => appearance[field + 'Choice'] !== 'theme') &&
+    !colorsDistinct(appearance.first, appearance.second)) appearance.secondChoice = 'theme';
+resolveTeamColors();
 for (const field of ['glow', 'grid']) {
   if (!Number.isFinite(appearance[field])) appearance[field] = defaultAppearance[field];
   appearance[field] = Math.max(0, Math.min(100, appearance[field]));
@@ -1497,7 +1532,7 @@ function hexHaloTexture() {
 function showTeamColor() {
   const color = teamMaterials[match.turn].rim.color;
   const light = PALETTE.mode === 'light';
-  const contrast = new THREE.Color(light ? '#141522' : '#ffffff');
+  const contrast = new THREE.Color(PALETTE.foreground).lerp(new THREE.Color(light ? '#000000' : '#ffffff'), 0.35);
   const style = $('interface').style;
   const team = teamMaterials[match.turn];
   style.setProperty('--team', '#' + color.getHexString());
@@ -1523,8 +1558,11 @@ function showTeamColor() {
 
 function applyAppearance() {
   const dark = PALETTE.mode === 'dark';
+  const style = boardStyles[appearance.boardStyle];
   const base = new THREE.Color(PALETTE.background);
-  const neutral = new THREE.Color(dark ? '#ffffff' : '#000000');
+  const foreground = new THREE.Color(PALETTE.foreground);
+  const lightSurface = (dark ? foreground : base).clone().lerp(new THREE.Color('#ffffff'), 0.55);
+  const darkSurface = (dark ? base : foreground).clone().lerp(new THREE.Color('#000000'), dark ? 0.72 : 0.55);
   const glow = dark ? appearance.glow / 100 : 0;
   const glowRadius = (glow * 12) + 'px';
   document.documentElement.style.setProperty('--glow-radius', glowRadius);
@@ -1534,31 +1572,32 @@ function applyAppearance() {
   selectedHaloMaterial.opacity = haloStrength * 0.95;
   for (const [index, value] of [appearance.first, appearance.second].entries()) {
     const color = new THREE.Color(value);
-    const ink = color.clone().lerp(neutral, dark ? 0.12 : 0.25);
+    const ink = color.clone().lerp(foreground, dark ? 0.12 : 0.25);
     const material = teamMaterials[index];
     const lightFace = index === 0;
-    material.face.color.copy(color).lerp(new THREE.Color(lightFace ? '#f5f5f5' : '#161622'), lightFace ? 0.52 : 0.87);
+    material.face.color.copy(lightFace ? lightSurface : darkSurface).lerp(color, lightFace ? style.lightTint : style.darkTint);
     material.body.color.copy(material.face.color).lerp(color, lightFace ? 0.36 : 0.24);
     material.rim.color.copy(ink);
-    material.glyph.color.copy(color).lerp(new THREE.Color(lightFace ? '#101020' : '#ffffff'), lightFace ? 0.87 : 0.5);
+    material.glyph.color.copy(lightFace ? darkSurface : lightSurface).lerp(color, lightFace ? 0.06 : 0.2);
     for (const [part, surface] of [['face', material.face], ['rim', material.rim], ['ink', material.glyph]]) {
       document.documentElement.style.setProperty(`--demo-team-${index}-${part}`, '#' + surface.color.getHexString());
     }
   }
   grid.visible = appearance.grid > 0;
-  const gridContrast = 0.5 * Math.pow(appearance.grid / 100, 1.65);
-  grid.material.uniforms.tint.value.copy(base).lerp(new THREE.Color(PALETTE.accent), gridContrast);
+  const gridInk = new THREE.Color(PALETTE.accent).lerp(foreground, dark ? 0.18 : 0.5);
+  const gridContrast = style.gridStrength * Math.pow(appearance.grid / 100, style.gridCurve) * (dark ? 1 : 1.25);
+  grid.material.uniforms.tint.value.copy(base).lerp(gridInk, gridContrast);
   if (bloomPass) bloomPass.strength = glow * 0.85;
   showTeamColor();
 }
 
 function buildAppearanceSettings() {
   const dialog = $('settings');
-  const fields = { glow: $('glow'), grid: $('grid-visibility'), pulseLegal: $('pulse') };
-  const colors = ['first', 'second'].map((field, index) => ({
+  const fields = { boardStyle: $('board-style'), glow: $('glow'), grid: $('grid-visibility'), pulseLegal: $('pulse') };
+  const colors = colorFields.map((field, index) => ({
     field, opponent: index ? 'first' : 'second', opponentName: 'Player ' + (2 - index),
     player: 'Player ' + (index + 1), pickerId: index ? 'color-two' : 'color-one',
-    presets: [['Theme default', 'theme', defaultAppearance[field]],
+    presets: [['Omarchy theme', 'theme', defaultAppearance[field]],
       ...colorPresets.map(([name, value]) => [name, value, value])],
   }));
   $('player-colors').innerHTML = colors.map(({ field, player, pickerId, presets }) => `
@@ -1581,17 +1620,22 @@ function buildAppearanceSettings() {
       </div>
     </div>`).join('');
   function sync() {
-    for (const { field, pickerId, presets, opponent, opponentName } of colors) {
+    resolveTeamColors();
+    for (const { field, pickerId, opponent, opponentName } of colors) {
       const color = appearance[field];
-      const inferred = presets.find(([, , value]) => value === color)?.[1] ?? 'custom';
-      const remembered = appearance[field + 'Choice'];
-      const choice = remembered === 'custom' || presets.some(([, value]) => value === remembered) ? remembered : inferred;
+      const choice = appearance[field + 'Choice'];
       $('color-trigger-' + field).style.setProperty('--swatch', color);
       $(pickerId).value = validColor(appearance[field + 'Custom']) ? appearance[field + 'Custom'] : color;
       for (const option of $('color-palette-' + field).querySelectorAll('[data-choice]')) {
         const value = option.dataset.choice;
-        const preset = presets.find(([, key]) => key === value);
-        const conflict = preset && !colorsDistinct(preset[2], appearance[opponent]);
+        if (value === 'theme') {
+          const otherColor = appearance[opponent + 'Choice'] === 'theme'
+            ? (field === 'first' ? null : defaultAppearance.first) : appearance[opponent];
+          option.querySelector('.color-swatch').style.setProperty('--swatch',
+            themeColor(field, otherColor));
+        }
+        const conflict = validColor(value) && appearance[opponent + 'Choice'] !== 'theme' &&
+          !colorsDistinct(value, appearance[opponent]);
         option.setAttribute('aria-pressed', String(value === choice));
         option.setAttribute('aria-disabled', String(!!conflict));
         option.title = conflict ? 'Too close to ' + opponentName + '’s color' : '';
@@ -1613,7 +1657,8 @@ function buildAppearanceSettings() {
     const customKey = field + 'Custom';
     const warning = palette.querySelector('.palette-warning');
     function acceptColor(color, choice) {
-      if (!colorsDistinct(color, appearance[opponent])) {
+      if (choice !== 'theme' && appearance[opponent + 'Choice'] !== 'theme' &&
+          !colorsDistinct(color, appearance[opponent])) {
         warning.textContent = 'Choose a color more distinct from ' + opponentName + '’s.';
         warning.hidden = false;
         return false;
@@ -1686,6 +1731,12 @@ function buildAppearanceSettings() {
 
 function build() {
   const dark = PALETTE.mode === 'dark';
+  const accent = new THREE.Color(PALETTE.accent);
+  const accentLuminance = accent.r * 0.2126 + accent.g * 0.7152 + accent.b * 0.0722;
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--on-accent', accentLuminance > 0.179 ? '#000000' : '#ffffff');
+  rootStyle.setProperty('--accent-ink', dark ? PALETTE.accent :
+    '#' + accent.lerp(new THREE.Color(PALETTE.foreground), 0.7).getHexString());
   tokenBody = hex(0.91, 0.31);
   tokenRim = hex(0.89, 0.055);
   tokenFace = hex(0.81, 0.05);
@@ -2019,6 +2070,40 @@ function openHelp() {
   show('help');
 }
 
+// The Studio bridge validates the parent origin before emitting this event.
+// Reload so the renderer, light mode, and bloom start with the same palette.
+function reloadForTheme(event) {
+  const incoming = event.detail;
+  if (!incoming || typeof incoming !== 'object') return;
+  const palette = { ...PALETTE };
+  for (const key of Object.keys(palette)) {
+    const value = incoming[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : validColor(value)) palette[key] = value;
+  }
+  if (Object.keys(palette).every(key => palette[key] === PALETTE[key])) return;
+
+  const params = new URLSearchParams(location.hash.slice(1));
+  params.set('palette', JSON.stringify(palette));
+  const matchScreen = state === 'help' ? _helpFrom : state;
+  if (!FIXED_SEED && (matchScreen === 'playing' || matchScreen === 'paused')) {
+    params.set('theme-reload', match.mode + ':' + matchScreen);
+  }
+  history.replaceState(history.state, '', '#' + params);
+  location.reload();
+}
+
+function resumeAfterThemeReload() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const resume = params.get('theme-reload');
+  if (resume === null) return;
+  params.delete('theme-reload');
+  history.replaceState(history.state, '', '#' + params);
+  const [mode, screen] = resume.split(':');
+  if (FIXED_SEED || !['local', 'computer'].includes(mode) || !['playing', 'paused'].includes(screen)) return;
+  reset(mode);
+  show(screen);
+}
+
 function reset(mode = 'local', resume = true) {
   match = resume && !FIXED_SEED ? saved.get(saveSlot(mode), null) ?? fresh(mode) : fresh(mode);
   if (!match.board || !Array.isArray(match.turns) || ![0, 1].includes(match.turn)) match = fresh(mode);
@@ -2304,6 +2389,8 @@ function frame() {
 build();
 if (typeof resized === 'function') resized();
 reset();
+resumeAfterThemeReload();
+addEventListener('vibes:palette', reloadForTheme);
 renderer.setAnimationLoop(frame);
 </script>
 </body>
