@@ -66,23 +66,28 @@
     opacity: 0; visibility: hidden; pointer-events: none;
   }
   .icon-button[data-tooltip]:is(:hover, :focus-visible)::after { opacity: 1; visibility: visible; }
-  #help > div { box-sizing: border-box; width: min(760px, calc(100vw - 24px)); max-width: none; max-height: 92vh;
-    overflow: auto; text-align: left; padding: clamp(14px, 3.4vw, 30px); }
-  .rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #help > div { box-sizing: border-box; width: min(840px, calc(100vw - 24px)); max-width: none; max-height: 92dvh;
+    overflow: auto; overscroll-behavior: contain; text-align: left; padding: clamp(14px, 3.4vw, 26px); background: var(--background); }
+  .rules-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px; padding-bottom: 4px; background: var(--background); }
   #help h1 { font-size: clamp(25px, 4vw, 37px); margin: 0; }
-  .rules-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 8px; margin-top: 14px; }
-  .rules-intro div { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: var(--panel); }
-  .rules-intro strong { color: var(--accent-ink); font-size: 13px; }
-  #help .rules-intro p { margin: 4px 0 0; font-size: 12px; line-height: 1.35; }
-  .rules-controls { border-top: 1px solid var(--line); padding-top: 9px; font-size: 12px; }
-  .rules-controls summary { cursor: pointer; font-weight: 700; color: var(--foreground); width: max-content; }
+  .rules-intro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .rules-intro div { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; background: var(--panel); }
+  .rules-intro h2, .pieces-heading { margin: 0; color: var(--accent-ink); font-size: 14px; }
+  #help .rules-intro p { margin: 4px 0 0; font-size: 12px; line-height: 1.45; }
+  .pieces-heading { margin-top: 16px; }
+  .rules-controls { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px;
+    background: var(--panel); font-size: 12px; }
+  .rules-controls summary { cursor: pointer; font-weight: 700; color: var(--foreground); }
   .rules-controls ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px;
     list-style: none; padding: 0; margin: 10px 0 0; }
   .rules-controls kbd { color: var(--accent-ink); font: 650 11px ui-monospace, monospace; }
+  @media (max-width: 520px) {
+    .rules-intro, .rules-controls ul { grid-template-columns: 1fr; }
+  }
   @media (max-width: 440px) {
     .mode-button { min-height: 54px; padding: 5px 7px; gap: 5px; }
     .mode-button kbd { display: none; }
-    .rules-intro, .rules-controls ul { grid-template-columns: 1fr; }
     #title .title-mark { width: 64px; height: 64px; }
   }
   #interface { pointer-events: none; position: fixed; inset: 0; }
@@ -102,7 +107,7 @@
   .status-line { min-height: 30px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; }
   .status-line button { padding: 3px 8px; }
   #confirm-action {
-    color: var(--active-tile-ink); background: var(--active-tile-face); border-color: var(--active-tile-rim);
+    color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 750;
   }
   #confirm-action:is(:hover, :focus-visible) {
     box-shadow: 0 0 var(--selection-glow, 0px) color-mix(in srgb, var(--active-tile-rim) 66%, transparent);
@@ -154,8 +159,9 @@
   .drag-cap::before { content: ''; position: absolute; inset: 3px;
     clip-path: var(--drag-hex); background: var(--active-tile-face); }
   .drag-cap .piece-glyph { position: relative; width: 52%; height: 52%; }
-  #drag-piece.valid { filter: drop-shadow(0 9px 6px #0009)
-    drop-shadow(0 0 var(--selection-glow, 0px) var(--active-tile-rim)); }
+  #drag-piece.valid {
+    transform: translate3d(var(--drag-x), var(--drag-y), 0) translate(-50%, -100%);
+  }
   #reserve kbd, #reserve b {
     font: 700 10px/1.2 ui-monospace, monospace; position: absolute; top: 5px;
     padding: 1px 3px; border-radius: 4px;
@@ -174,15 +180,17 @@
   #reserve .depleted .piece-glyph { stroke: var(--active-tile-rim); }
   .head-actions { display: flex; gap: 6px; }
   .piece-glyph { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .rules-layout { display: grid; grid-template-columns: clamp(80px, 17vw, 134px) minmax(0, 1fr); gap: 10px; min-height: 306px; margin: 14px 0; text-align: left; }
+  .rules-layout { display: grid; grid-template-columns: clamp(100px, 17vw, 134px) minmax(0, 1fr); gap: 10px; margin: 7px 0 14px; text-align: left; }
   #rule-pieces { display: grid; gap: 4px; align-content: start; }
-  .rule-name { display: flex; gap: 6px; align-items: center; padding: 3px 6px; width: 100%; font-size: 13px; text-align: left; }
+  .rule-name { display: flex; gap: 6px; align-items: center; padding: 4px 7px; min-height: 32px;
+    width: 100%; font-size: 13px; text-align: left; }
   .rule-name .piece-glyph { width: 21px; height: 21px; flex: none; }
   .rule-name[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--panel)); }
-  @media (max-width: 440px) {
-    .rule-name { font-size: 11px; gap: 3px; padding-inline: 3px; }
+  @media (max-width: 560px) {
+    .rules-layout { grid-template-columns: 1fr; }
+    #rule-pieces { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .rule-name { flex-direction: column; justify-content: center; font-size: 11px; gap: 2px; padding-inline: 2px; }
     .rule-name .piece-glyph { width: 17px; height: 17px; }
-    .rules-layout { gap: 6px; min-height: 290px; }
   }
   .movement-diagram { display: block; width: 100%; height: 68px; margin-top: 4px; }
   .movement-examples { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -233,15 +241,18 @@
     .diagram-tile.start { fill: color-mix(in srgb, var(--accent) 34%, var(--panel)); stroke: var(--accent); }
   }
   #rule-preview {
-    contain: size; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto;
-    padding: clamp(7px, 2vw, 14px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    display: flex; flex-direction: column; min-width: 0; min-height: 286px;
+    padding: clamp(9px, 2vw, 14px); background: var(--panel); border: 1px solid var(--line); border-radius: 9px;
   }
   #rule-preview h2 { margin: 0; color: var(--accent-ink); font-size: clamp(15px, 3vw, 21px); }
-  #rule-preview p { min-height: 3em; margin: 4px 0; font-size: clamp(11px, 1.8vw, 14px); line-height: 1.32; }
-  #rule-preview .movement-examples { flex: 1; min-height: 76px; }
+  #rule-preview p { margin: 5px 0 9px; font-size: clamp(12px, 1.8vw, 14px); line-height: 1.4; }
+  #rule-preview .movement-examples { flex: 1; min-height: 154px; }
+  #rule-preview .echo-examples { flex: none; }
   #rule-preview figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
   #rule-preview .echo-examples figure { grid-template-rows: auto minmax(0, 1fr); }
-  #rule-preview .movement-diagram { width: 100%; height: 100%; min-height: 0; margin: 0; }
+  #rule-preview .movement-diagram { width: 100%; height: 135px; margin: auto 0; }
+  #rule-preview .echo-examples .movement-diagram { height: 74px; }
+  #help .hive-credit { margin: 12px 0 0; font-size: 12px; }
   #stack-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   #stack-list li { display: flex; align-items: center; gap: 10px; }
   .stack-chip { display: grid; place-items: center; width: 42px; height: 42px; color: var(--chip-ink);
@@ -392,15 +403,17 @@
     <button type="button" class="icon-button" id="close-help" aria-label="Close" data-tooltip="Close"><svg class="ui-icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
   </header>
   <div class="rules-intro">
-    <div><strong>Win the match</strong><p>Surround all six sides of the opposing Core. Surrounding both Cores draws the match.</p></div>
-    <div><strong>Play a turn</strong><p>Deploy or move one piece. After your first turn, deploy beside your exposed pieces and away from the opponent’s. Deploy your Core by turn four and before moving any piece. Keep the circuit connected and slide ground pieces through open gaps.</p></div>
+    <div><h2>Surround the Core</h2><p>Fill all six hexes around the opposing Core with pieces from either side. Surrounding both Cores is a draw.</p></div>
+    <div><h2>Deploy a piece</h2><p>After your first turn, place beside your exposed pieces and away from your opponent’s. Deploy your Core by your fourth turn.</p></div>
+    <div><h2>Move a piece</h2><p>Once your Core is down, deploy or move one piece per turn. Keep the circuit connected and slide ground pieces through open gaps.</p></div>
   </div>
+  <h2 class="pieces-heading" id="pieces-heading">Piece moves</h2>
   <div class="rules-layout">
-    <div id="rule-pieces" role="group" aria-label="Pieces"></div>
+    <div id="rule-pieces" role="group" aria-labelledby="pieces-heading"></div>
     <section id="rule-preview" aria-labelledby="rule-preview-title"></section>
   </div>
   <details class="rules-controls">
-    <summary>Controls</summary>
+    <summary>Mouse and keyboard controls</summary>
     <ul>
       <li><kbd>Click</kbd> or <kbd>drag</kbd> a piece to preview a move</li>
       <li><kbd>Space</kbd> selects, previews, or confirms</li>
@@ -425,16 +438,11 @@
   <h3>Player colors</h3>
   <p class="theme-note">Omarchy theme colors are used by default. Choose a swatch to override either player.</p>
   <div id="player-colors"></div>
-  <label>Board style
-    <select id="board-style">
-      <option value="subtle">Subtle</option>
-      <option value="accent">Accent grid</option>
-      <option value="tinted">Tinted tiles</option>
-    </select>
-  </label>
   <label>Glow <span><input id="glow" type="range" min="0" max="100" step="5"><output id="glow-value" for="glow"></output></span></label>
-  <label>Grid visibility <span><input id="grid-visibility" type="range" min="0" max="100" step="5"><output id="grid-value" for="grid-visibility"></output></span></label>
+  <label>Grid visibility <span><input id="grid-visibility" type="range" min="0" max="100"><output id="grid-value" for="grid-visibility"></output></span></label>
+  <label>Tile tint <span><input id="tile-tint" type="range" min="0" max="100"><output id="tile-tint-value" for="tile-tint"></output></span></label>
   <label>Pulse legal hexes <input id="pulse" type="checkbox"></label>
+  <label>Animate moves <input id="animate-moves" type="checkbox"></label>
   <div class="screen-actions">
     <button id="reset-settings" type="button">Reset defaults</button>
     <form method="dialog"><button class="primary">Done</button></form>
@@ -743,16 +751,24 @@ function themeColor(field, opponent) {
 }
 
 const colorFields = ['first', 'second'];
-const boardStyles = {
-  subtle: { lightTint: 0.18, darkTint: 0.04, gridStrength: 0.42, gridCurve: 1.65 },
-  accent: { lightTint: 0.18, darkTint: 0.04, gridStrength: 0.72, gridCurve: 1.15 },
-  tinted: { lightTint: 0.28, darkTint: 0.13, gridStrength: 0.62, gridCurve: 1.25 },
-};
+const gridCurve = 2.8;
 const defaultAppearance = { first: themeColor('first'), second: themeColor('second', themeColor('first')),
   firstChoice: 'theme', secondChoice: 'theme',
-  firstCustom: null, secondCustom: null, boardStyle: 'subtle', glow: 15, grid: 35, pulseLegal: true };
-const appearance = { ...defaultAppearance, ...saved.get('appearance', {}) };
-if (!Object.hasOwn(boardStyles, appearance.boardStyle)) appearance.boardStyle = defaultAppearance.boardStyle;
+  firstCustom: null, secondCustom: null, tileTint: 10, glow: 15, grid: 35, pulseLegal: true, animateMoves: true };
+const { boardStyle, ...savedAppearance } = saved.get('appearance', {});
+const appearance = { ...defaultAppearance, ...savedAppearance };
+const legacyStyles = new Map([
+  ['subtle', { strength: 0.32, curve: 1.8, tint: 10 }],
+  ['accent', { strength: 0.95, curve: 0.8, tint: 10 }],
+  ['tinted', { strength: 0.38, curve: 1.55, tint: 54 }],
+]);
+const legacyStyle = legacyStyles.get(boardStyle);
+if (legacyStyle && !Object.hasOwn(savedAppearance, 'tileTint')) {
+  const oldGrid = Number.isFinite(appearance.grid) ? Math.max(0, Math.min(100, appearance.grid)) : defaultAppearance.grid;
+  const oldWeight = legacyStyle.strength * Math.pow(oldGrid / 100, legacyStyle.curve);
+  appearance.grid = Math.round(100 * Math.pow(oldWeight, 1 / gridCurve));
+  appearance.tileTint = legacyStyle.tint;
+}
 for (const field of colorFields) {
   const choice = appearance[field + 'Choice'];
   if (choice === 'custom' && validColor(appearance[field])) appearance[field] = appearance[field].toLowerCase();
@@ -771,11 +787,12 @@ function resolveTeamColors() {
 if (colorFields.every(field => appearance[field + 'Choice'] !== 'theme') &&
     !colorsDistinct(appearance.first, appearance.second)) appearance.secondChoice = 'theme';
 resolveTeamColors();
-for (const field of ['glow', 'grid']) {
+for (const field of ['glow', 'grid', 'tileTint']) {
   if (!Number.isFinite(appearance[field])) appearance[field] = defaultAppearance[field];
   appearance[field] = Math.max(0, Math.min(100, appearance[field]));
 }
 appearance.pulseLegal = appearance.pulseLegal !== false;
+appearance.animateMoves = appearance.animateMoves !== false;
 const key = (q, r) => [q, r].join(',');
 const coords = cell => cell.split(',').map(Number);
 const neighbor = (cell, direction) => {
@@ -790,12 +807,13 @@ const fresh = (mode = 'local') => ({ board: {}, turn: 0, turns: [0, 0], passes: 
 const saveSlot = mode => mode === 'computer' ? 'computer-state' : 'state';
 const computer = { search: null, wait: 0 };
 let match = fresh(), cursor = '0,0', selection, pendingAction = null, heldBoardCell = null, destinations = [], selectableCells = new Set(), rack = false, rackIndex = 0;
-let notice = '', composer, bloomPass, grid, cursorMesh, markerLayer, pieceLayer;
-let tokenBody, tokenRim, tokenFace, teamDot, glyphs, teamMaterials;
+let notice = '', grid, cursorMesh, markerLayer, pieceLayer;
+let tokenBody, tokenRim, tokenFace, rimHalo, teamDot, glyphs, teamMaterials;
 let legalTile, footprintRing, landingRing, selectionOutline, haloGeometry;
-let actionPreview, actionPreviewFace, actionPreviewGlyph;
-const eligibleHalos = [];
-let legalMaterial, footprintMaterial, eligibleHaloMaterial, landingMaterial, focusMaterial, selectedMaterial, focusHaloMaterial, selectedHaloMaterial;
+let actionPreview, actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph;
+let actionPreviewOutline, actionPreviewHalo, lastMoveMarker, moveOriginMarker;
+let routeLine, movingTile, moveAnimation, shownRoute, dragRoute;
+let legalMaterial, footprintMaterial, landingMaterial, focusMaterial, selectedMaterial, focusHaloMaterial, selectedHaloMaterial;
 let elapsed = 0, reserveInfo = null;
 const reduceBoardMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -860,9 +878,15 @@ function moves(from, position = match) {
   return canControl(from, position) ? pieceMoves(position.board, from) : [];
 }
 
-function pieceMoves(board, from) {
+function pieceMoves(board, from, routeTo = null) {
   const layout = withoutTop(board, from);
-  if (!connected(layout)) return [];
+  if (!connected(layout)) return routeTo ? null : [];
+  let route = null;
+  function remember(cells, airborne = false) {
+    if (routeTo && cells.at(-1) === routeTo && (!route || cells.length < route.cells.length)) {
+      route = { cells, airborne };
+    }
+  }
 
   const slides = (cell, climbing = false) => directions.flatMap((_, direction) => {
     const target = neighbor(cell, direction);
@@ -877,25 +901,47 @@ function pieceMoves(board, from) {
   });
 
   function moveAs(type) {
-    if (type === 0 || type === 7) return slides(from);
-    if (type === 3) return slides(from, true);
+    if (type === 0 || type === 7 || type === 3) {
+      const targets = slides(from, type === 3);
+      if (routeTo && targets.includes(routeTo)) remember([from, routeTo]);
+      return targets;
+    }
     if (type === 4) {
       return directions.flatMap((_, direction) => {
         let target = neighbor(from, direction);
         if (!layout[target]) return [];
-        do { target = neighbor(target, direction); } while (layout[target]);
+        const cells = routeTo ? [from] : null;
+        do {
+          cells?.push(target);
+          target = neighbor(target, direction);
+        } while (layout[target]);
+        if (cells) remember([...cells, target], true);
         return [target];
       });
     }
     if (type === 6) {
       return slides(from, true).filter(first => layout[first]).flatMap(first =>
         slides(first, true).filter(second => layout[second] && second !== from).flatMap(second =>
-          slides(second, true).filter(target => !layout[target] && target !== from)));
+          slides(second, true).filter(target => {
+            const legal = !layout[target] && target !== from;
+            if (legal && target === routeTo) remember([from, first, second, target]);
+            return legal;
+          })));
     }
     if (type === 1) {
       const reachable = new Set([from]);
+      const previous = routeTo ? new Map() : null;
       for (const cell of reachable) {
-        for (const target of slides(cell)) reachable.add(target);
+        for (const target of slides(cell)) {
+          if (!reachable.has(target)) previous?.set(target, cell);
+          reachable.add(target);
+        }
+        if (cell === routeTo) {
+          const cells = [cell];
+          while (cells.at(-1) !== from) cells.push(previous.get(cells.at(-1)));
+          remember(cells.reverse());
+          break;
+        }
       }
       return [...reachable];
     }
@@ -905,6 +951,7 @@ function pieceMoves(board, from) {
     function follow(cell, stepsLeft) {
       if (stepsLeft === 0) {
         destinations.add(cell);
+        if (cell === routeTo) remember([...trail]);
         return;
       }
       for (const target of slides(cell)) {
@@ -917,7 +964,8 @@ function pieceMoves(board, from) {
     follow(from, 3);
     return [...destinations];
   }
-  return [...new Set(abilities(board, from).flatMap(moveAs))].filter(cell => cell !== from);
+  const targets = abilities(board, from).flatMap(moveAs);
+  return routeTo ? route : [...new Set(targets)].filter(cell => cell !== from);
 }
 
 function liftTargets(board, actor, source, direction) {
@@ -1028,7 +1076,8 @@ function stageAction(cell) {
   if (!selection || !destinations.includes(cell) || (selection.lifting && !selection.source)) return;
   cursor = cell;
   pendingAction = { to: cell, from: selection.source ?? selection.from,
-    type: selection.type, lift: selection.lifting };
+    type: selection.type, lift: selection.lifting, via: selection.lifting ? selection.from : undefined };
+  pendingAction.route = moveRoute(pendingAction);
   const name = pieces[actionTile(pendingAction).type].name;
   const verb = pendingAction.lift ? 'Set down' : pendingAction.from ? 'Move' : 'Place';
   notice = verb + ' ' + name + ' here?';
@@ -1036,7 +1085,7 @@ function stageAction(cell) {
 }
 
 function confirmAction() {
-  if (state !== 'playing' || computerTurn() || !pendingAction) return;
+  if (state !== 'playing' || computerTurn() || !pendingAction || moveAnimation) return;
   const { from, to, type, lift } = pendingAction;
   const targets = lift
     ? liftOptions(selection?.from).find(option => option.source === from)?.targets ?? []
@@ -1098,7 +1147,42 @@ function boardAfter(position, { from, to, type }) {
   return board;
 }
 
+function moveRoute(action) {
+  if (!action.from) return null;
+  return action.lift
+    ? { cells: [action.from, action.via, action.to], airborne: true }
+    : pieceMoves(match.board, action.from, action.to);
+}
+
 function playBoardAction(action) {
+  const route = action.route ?? moveRoute(action);
+  if (route && appearance.animateMoves && !reduceBoardMotion.matches) {
+    if (!movingTile) {
+      movingTile = new THREE.Group();
+      for (const mesh of [actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph]) {
+        movingTile.add(mesh.clone());
+      }
+      movingTile.visible = false;
+      scene.add(movingTile);
+    }
+    const tile = actionTile(action);
+    const material = teamMaterials[tile.side];
+    movingTile.children[0].material = material.body;
+    movingTile.children[1].material = material.rim;
+    movingTile.children[2].material = material.face;
+    movingTile.children[3].material = material.glyph;
+    movingTile.children[3].geometry = glyphs[tile.type];
+    moveAnimation = { action, route, elapsed: 0, duration: Math.min(0.9, 0.22 + 0.1 * route.cells.length) };
+    heldBoardCell = action.from;
+    refresh();
+    return;
+  }
+  commitBoardAction(action);
+}
+
+function commitBoardAction(action) {
+  moveAnimation = null;
+  heldBoardCell = null;
   match.board = boardAfter(match, action);
   match.lastMove = action.to;
   match.lifted = action.lift ? action.to : null;
@@ -1125,7 +1209,7 @@ function* legalActions(position) {
   for (const from of Object.keys(position.board)) {
     for (const to of moves(from, position)) yield { from, to };
     for (const { source, targets } of liftOptions(from, position)) {
-      for (const to of targets) yield { from: source, to, lift: true };
+      for (const to of targets) yield { from: source, to, lift: true, via: from };
     }
   }
 }
@@ -1501,7 +1585,7 @@ function buildRules() {
   }
   for (const button of buttons) {
     const type = Number(button.dataset.rule);
-    for (const event of ['pointerenter', 'focus', 'click']) button.addEventListener(event, () => select(type));
+    button.addEventListener('click', () => select(type));
   }
   select(0);
 }
@@ -1564,16 +1648,18 @@ function hexHaloTexture() {
   canvas.width = canvas.height = 256;
   const context = canvas.getContext('2d');
   context.beginPath();
+  // Cast only the blurred shadow of the stroke. The real rim supplies the sharp edge.
+  context.shadowOffsetX = 256;
   for (let i = 0; i < 6; i++) {
     const angle = i * Math.PI / 3;
-    context.lineTo(128 + 88 * Math.sin(angle), 128 + 88 * Math.cos(angle));
+    context.lineTo(-128 + 88 * Math.sin(angle), 128 + 88 * Math.cos(angle));
   }
   context.closePath();
   context.strokeStyle = '#ffffff';
   context.shadowColor = '#ffffff';
-  context.shadowBlur = 17;
+  context.shadowBlur = 20;
   context.lineJoin = 'round';
-  context.lineWidth = 9;
+  context.lineWidth = 12;
   context.stroke();
   const texture = new THREE.CanvasTexture(canvas);
   return texture;
@@ -1591,16 +1677,26 @@ function showTeamColor() {
   }
   legalMaterial.color.copy(color);
   footprintMaterial.color.copy(color).lerp(contrast, 0.18);
-  eligibleHaloMaterial.color.copy(color);
   landingMaterial.color.copy(color).lerp(contrast, 0.25);
   focusMaterial.color.copy(color).lerp(contrast, 0.46);
+  const lastStack = match.board[match.lastMove];
+  if (lastStack) {
+    const [x, z] = world(match.lastMove);
+    lastMoveMarker.position.set(x, lastStack.length * stackStep, z);
+    lastMoveMarker.material.color.copy(teamMaterials[top(lastStack).side].rim.color).lerp(contrast, 0.3);
+  }
   if (pendingAction) {
     const [x, z] = world(pendingAction.to);
     const tile = actionTile(pendingAction);
     const material = teamMaterials[tile.side];
-    actionPreview.position.set(x, height(match.board, pendingAction.to) * stackStep + 0.016, z);
-    actionPreviewFace.material.color.copy(material.face.color);
-    actionPreviewGlyph.material.color.copy(material.glyph.color);
+    moveOriginMarker.material.color.copy(material.rim.color);
+    actionPreview.position.set(x, height(match.board, pendingAction.to) * stackStep + 0.04, z);
+    actionPreviewBody.material = material.body;
+    actionPreviewRim.material = material.rim;
+    actionPreviewFace.material = material.face;
+    actionPreviewGlyph.material = material.glyph;
+    actionPreviewOutline.material.color.copy(material.rim.color).lerp(contrast, 0.68);
+    actionPreviewHalo.material.color.copy(material.rim.color);
     actionPreviewGlyph.geometry = glyphs[tile.type];
   }
   focusHaloMaterial.color.copy(color);
@@ -1612,39 +1708,62 @@ function lightBoardSurface() {
     .lerp(new THREE.Color(PALETTE.accent), 0.12);
 }
 
-function applyAppearance() {
+function luminance(color) {
+  return color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
+}
+
+function boardColors() {
   const dark = PALETTE.mode === 'dark';
-  const style = boardStyles[appearance.boardStyle];
   const base = new THREE.Color(PALETTE.background);
   const foreground = new THREE.Color(PALETTE.foreground);
   const lightSurface = (dark ? foreground : base).clone().lerp(new THREE.Color('#ffffff'), dark ? 0.55 : 0.24);
   const darkSurface = (dark ? base : foreground).clone().lerp(new THREE.Color('#000000'), dark ? 0.72 : 0.55);
+  const field = dark ? base : lightBoardSurface();
+  const gridInk = new THREE.Color(PALETTE.accent).lerp(foreground, dark ? 0.18 : 0.62);
+  const weight = Math.pow(appearance.grid / 100, gridCurve);
+  const tint = appearance.tileTint / 100;
+  const tiles = [appearance.first, appearance.second].map((value, index) => {
+    const color = new THREE.Color(value);
+    const lightFace = index === 0;
+    const face = (lightFace ? lightSurface : darkSurface).clone().lerp(color, lightFace ? tint : 0.76 * Math.pow(tint, 1.5));
+    let glyph = (lightFace ? darkSurface : lightSurface).clone().lerp(color, lightFace ? 0.06 : 0.2);
+    const faceLuminance = luminance(face);
+    const inkLuminance = luminance(glyph);
+    if ((Math.max(faceLuminance, inkLuminance) + 0.05) /
+        (Math.min(faceLuminance, inkLuminance) + 0.05) < 4.5) {
+      glyph = new THREE.Color(faceLuminance > 0.179 ? '#000000' : '#ffffff');
+    }
+    return { face, glyph, body: face.clone().lerp(color, lightFace ? 0.36 : 0.24),
+      rim: color.clone().lerp(foreground, dark ? 0.12 : 0.25) };
+  });
+  return { field, tiles, grid: field.clone().lerp(gridInk, dark ? weight : Math.sqrt(weight)) };
+}
+
+function applyAppearance() {
+  const dark = PALETTE.mode === 'dark';
+  const colors = boardColors();
   const glow = dark ? appearance.glow / 100 : 0;
   const glowRadius = (glow * 12) + 'px';
   document.documentElement.style.setProperty('--glow-radius', glowRadius);
   const haloStrength = Math.sqrt(glow);
-  document.documentElement.style.setProperty('--selection-glow', (haloStrength * 22) + 'px');
+  document.documentElement.style.setProperty('--selection-glow', (haloStrength * 18) + 'px');
   focusHaloMaterial.opacity = haloStrength * 0.85;
-  selectedHaloMaterial.opacity = haloStrength * 0.95;
-  for (const [index, value] of [appearance.first, appearance.second].entries()) {
-    const color = new THREE.Color(value);
-    const ink = color.clone().lerp(foreground, dark ? 0.12 : 0.25);
+  selectedHaloMaterial.opacity = haloStrength;
+  actionPreviewHalo.material.opacity = haloStrength;
+  for (const [index, tile] of colors.tiles.entries()) {
     const material = teamMaterials[index];
-    const lightFace = index === 0;
-    material.face.color.copy(lightFace ? lightSurface : darkSurface).lerp(color, lightFace ? style.lightTint : style.darkTint);
-    material.body.color.copy(material.face.color).lerp(color, lightFace ? 0.36 : 0.24);
-    material.rim.color.copy(ink);
-    material.glyph.color.copy(lightFace ? darkSurface : lightSurface).lerp(color, lightFace ? 0.06 : 0.2);
+    for (const [part, color] of Object.entries(tile)) material[part].color.copy(color);
+    if (material.halo) {
+      material.halo.visible = glow > 0;
+      material.halo.opacity = haloStrength * 0.42;
+      material.halo.color.copy(tile.rim);
+    }
     for (const [part, surface] of [['face', material.face], ['rim', material.rim], ['ink', material.glyph]]) {
       document.documentElement.style.setProperty(`--demo-team-${index}-${part}`, '#' + surface.color.getHexString());
     }
   }
   grid.visible = appearance.grid > 0;
-  const gridInk = new THREE.Color(PALETTE.accent).lerp(foreground, dark ? 0.18 : 0.62);
-  const gridWeight = style.gridStrength * Math.pow(appearance.grid / 100, style.gridCurve);
-  const gridContrast = dark ? gridWeight : Math.sqrt(gridWeight);
-  grid.material.uniforms.tint.value.copy(dark ? base : lightBoardSurface()).lerp(gridInk, gridContrast);
-  if (bloomPass) bloomPass.strength = glow * 0.85;
+  grid.material.uniforms.tint.value.copy(colors.grid);
   showTeamColor();
 }
 
@@ -1700,7 +1819,8 @@ function buildAppearanceSettings() {
   const dialog = $('settings');
   buildAppearanceControls();
   dialog.addEventListener('close', resized);
-  const fields = { boardStyle: $('board-style'), glow: $('glow'), grid: $('grid-visibility'), pulseLegal: $('pulse') };
+  const fields = { glow: $('glow'), grid: $('grid-visibility'), tileTint: $('tile-tint'),
+    pulseLegal: $('pulse'), animateMoves: $('animate-moves') };
   const colors = colorFields.map((field, index) => ({
     field, opponent: index ? 'first' : 'second', opponentName: 'Player ' + (2 - index),
     player: 'Player ' + (index + 1), pickerId: index ? 'color-two' : 'color-one',
@@ -1754,6 +1874,7 @@ function buildAppearanceSettings() {
     }
     $('glow-value').value = appearance.glow + '%';
     $('grid-value').value = appearance.grid + '%';
+    $('tile-tint-value').value = appearance.tileTint + '%';
     applyAppearance();
   }
   for (const { field, pickerId, presets, opponent, opponentName } of colors) {
@@ -1843,7 +1964,7 @@ function buildAppearanceSettings() {
 function build() {
   const dark = PALETTE.mode === 'dark';
   const accent = new THREE.Color(PALETTE.accent);
-  const accentLuminance = accent.r * 0.2126 + accent.g * 0.7152 + accent.b * 0.0722;
+  const accentLuminance = luminance(accent);
   const rootStyle = document.documentElement.style;
   if (!dark) rootStyle.setProperty('--title-tint', '8%');
   rootStyle.setProperty('--on-accent', accentLuminance > 0.179 ? '#000000' : '#ffffff');
@@ -1852,6 +1973,7 @@ function build() {
   tokenBody = hex(0.91, 0.31);
   tokenRim = hex(0.89, 0.055);
   tokenFace = hex(0.81, 0.05);
+  if (dark) rimHalo = new THREE.PlaneGeometry(2.59, 2.59).rotateX(-Math.PI / 2);
   legalTile = new THREE.CircleGeometry(0.986, 6, Math.PI / 6).rotateX(-Math.PI / 2);
   footprintRing = hexRing(0.965, 1.045);
   landingRing = hexRing(0.265, 0.34);
@@ -1867,13 +1989,13 @@ function build() {
   const haloTexture = hexHaloTexture();
   const haloOptions = { map: haloTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   focusHaloMaterial = new THREE.MeshBasicMaterial({ ...haloOptions, color: PALETTE.accent });
-  eligibleHaloMaterial = new THREE.MeshBasicMaterial({ ...haloOptions, opacity: 0 });
   selectedHaloMaterial = new THREE.MeshBasicMaterial({ ...haloOptions, color: PALETTE.yellow });
   glyphs = pieces.map((_, i) => glyphGeometry(i));
   teamDot = hex(0.05, 0.015);
   teamMaterials = teams.map(() => ({
     body: new THREE.MeshStandardMaterial({ roughness: 0.48 }),
     rim: new THREE.MeshBasicMaterial(),
+    halo: dark ? new THREE.MeshBasicMaterial(haloOptions) : null,
     face: new THREE.MeshBasicMaterial(),
     glyph: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
   }));
@@ -1943,14 +2065,28 @@ function build() {
     scene.add(boardField);
   }
   actionPreview = new THREE.Group();
-  const previewOptions = { transparent: true, depthWrite: false, side: THREE.DoubleSide };
-  actionPreviewFace = new THREE.Mesh(tokenBody, new THREE.MeshBasicMaterial({ ...previewOptions, opacity: 0.66 }));
-  actionPreviewFace.position.y = 0.16;
-  actionPreviewGlyph = new THREE.Mesh(glyphs[0], new THREE.MeshBasicMaterial({ ...previewOptions, opacity: 0.95 }));
-  actionPreviewGlyph.position.y = 0.328;
-  actionPreviewGlyph.renderOrder = 2;
-  actionPreview.add(actionPreviewFace, actionPreviewGlyph);
+  const sampleTile = teamMaterials[0];
+  actionPreviewBody = new THREE.Mesh(tokenBody, sampleTile.body);
+  actionPreviewBody.position.y = 0.16;
+  actionPreviewRim = new THREE.Mesh(tokenRim, sampleTile.rim);
+  actionPreviewRim.position.y = 0.31;
+  actionPreviewFace = new THREE.Mesh(tokenFace, sampleTile.face);
+  actionPreviewFace.position.y = 0.342;
+  actionPreviewGlyph = new THREE.Mesh(glyphs[0], sampleTile.glyph);
+  actionPreviewGlyph.position.y = 0.372;
+  actionPreviewOutline = new THREE.Mesh(hexRing(0.99, 1.08), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  actionPreviewOutline.position.y = 0.35;
+  actionPreviewOutline.raycast = () => {};
+  actionPreviewHalo = new THREE.Mesh(haloGeometry, new THREE.MeshBasicMaterial(haloOptions));
+  actionPreviewHalo.position.y = 0.348;
+  actionPreviewHalo.raycast = () => {};
+  actionPreview.add(actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph, actionPreviewOutline, actionPreviewHalo);
   actionPreview.visible = false;
+  routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+    transparent: true, opacity: 0.9, depthTest: false, depthWrite: false,
+  }));
+  routeLine.renderOrder = 3;
+  routeLine.visible = false;
   cursorMesh = new THREE.Group();
   const focusShadow = new THREE.Mesh(hexRing(0.865, 1.045),
     new THREE.MeshBasicMaterial({ color: PALETTE.background, side: THREE.DoubleSide }));
@@ -1961,15 +2097,12 @@ function build() {
   cursorMesh.add(focusShadow, focusRing, focusHalo);
   markerLayer = new THREE.Group();
   pieceLayer = new THREE.Group();
-  scene.add(grid, markerLayer, pieceLayer, cursorMesh, actionPreview);
-  if (dark) {
-    composer = new THREE.EffectComposer(renderer);
-    composer.addPass(new THREE.RenderPass(scene, camera));
-    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, 0.3, 0.23);
-    composer.addPass(bloomPass);
-    composer.addPass(new THREE.OutputPass());
-  }
-
+  lastMoveMarker = new THREE.Mesh(hexRing(0.92, 1.0),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.78, side: THREE.DoubleSide }));
+  lastMoveMarker.visible = false;
+  moveOriginMarker = new THREE.Mesh(hexRing(0.86, 0.93),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }));
+  scene.add(grid, markerLayer, pieceLayer, cursorMesh, actionPreview, lastMoveMarker, routeLine);
   buildAppearanceSettings();
   buildRules();
 
@@ -2063,23 +2196,41 @@ function setupReserveInput() {
   let drag = null;
   let suppressClick = false;
 
-  function dropCell(event) {
-    if (state !== 'playing' || document.elementFromPoint(event.clientX, event.clientY) !== canvas) return null;
+  function canDrop(event) {
+    if (state !== 'playing' || document.elementFromPoint(event.clientX, event.clientY) !== canvas) return false;
     const active = drag.kind === 'preview' ? pendingAction?.to === drag.source :
       drag.kind === 'move' ? selection?.from === drag.source && !selection.lifting :
       drag.kind === 'lift' ? selection?.source === drag.source && selection.lifting :
       selection?.type === drag.tile.type;
-    if (!active) return null;
-    pointer.set(event.clientX / innerWidth * 2 - 1, 1 - event.clientY * 2 / innerHeight);
-    const cell = pointedCell();
-    return destinations.includes(cell) ? cell : null;
+    return active;
+  }
+
+  function snapTarget(event) {
+    if (!canDrop(event)) return null;
+    const position = new THREE.Vector3();
+    let target = null, closest = Infinity;
+    for (const cell of destinations) {
+      const [x, z] = world(cell);
+      const y = height(match.board, cell) * stackStep;
+      position.set(x, y, z).project(camera);
+      const centerX = (position.x + 1) * innerWidth / 2;
+      const centerY = (1 - position.y) * innerHeight / 2;
+      const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
+      position.set(x + Math.sqrt(3) / 2, y, z).project(camera);
+      const tileRadius = Math.abs((position.x + 1) * innerWidth / 2 - centerX);
+      if (distance <= Math.max(18, tileRadius * 1.55) && distance < closest) {
+        target = cell;
+        closest = distance;
+      }
+    }
+    return target;
   }
 
   function beginDrag(event, surface, kind, tile, source = null) {
-    if (!event.isPrimary || event.button !== 0 || state !== 'playing' || computerTurn() || drag) return false;
+    if (!event.isPrimary || event.button !== 0 || state !== 'playing' || computerTurn() || moveAnimation || drag) return false;
     suppressClick = false;
     drag = { id: event.pointerId, surface, kind, tile, source,
-      x: event.clientX, y: event.clientY, started: false };
+      x: event.clientX, y: event.clientY, started: false, target: null };
     _unlockSound();
     return true;
   }
@@ -2164,8 +2315,16 @@ function setupReserveInput() {
       }
     }
     if (event.cancelable) event.preventDefault();
-    const target = dropCell(event);
+    const target = snapTarget(event);
+    if (target !== drag.target) {
+      drag.target = target;
+      dragRoute = target && drag.source ? moveRoute({
+        from: selection.source ?? selection.from, to: target,
+        lift: selection.lifting, via: selection.from,
+      }) : null;
+    }
     if (target) cursor = target;
+    $('interface').classList.toggle('drag-no-target', !target);
     ghost.classList.toggle('valid', !!target);
     ghost.style.setProperty('--drag-x', event.clientX + 'px');
     ghost.style.setProperty('--drag-y', event.clientY + 'px');
@@ -2175,8 +2334,9 @@ function setupReserveInput() {
     if (!drag || drag.id !== event.pointerId) return;
     const { started, surface, source, kind } = drag;
     const released = event.type === 'pointerup';
-    const target = started && released ? dropCell(event) : null;
+    const target = started && released && canDrop(event) && destinations.includes(drag.target) ? drag.target : null;
     drag = null;
+    dragRoute = null;
     if (!started) {
       if (released && state === 'playing' && !computerTurn() &&
         (kind === 'move' || (kind === 'lift' && !selection?.source))) clickBoard(source);
@@ -2186,7 +2346,7 @@ function setupReserveInput() {
     heldBoardCell = null;
     ghost.hidden = true;
     tray.classList.remove('dragging');
-    $('interface').classList.remove('drag-active');
+    $('interface').classList.remove('drag-active', 'drag-no-target');
     if (target) {
       stageAction(target);
     } else if (pendingAction) {
@@ -2231,6 +2391,7 @@ function reloadForTheme(event) {
 }
 
 function reloadAppearance(palette) {
+  if (moveAnimation) commitBoardAction(moveAnimation.action);
   const params = new URLSearchParams(location.hash.slice(1));
   params.set('palette', JSON.stringify(palette));
   const matchScreen = state === 'help' ? _helpFrom : state;
@@ -2266,6 +2427,9 @@ function reset(mode = 'local', resume = true) {
   cursor = Object.keys(match.board)[0] ?? '0,0';
   selection = null;
   pendingAction = null;
+  moveAnimation = null;
+  heldBoardCell = null;
+  dragRoute = null;
   destinations = [];
   rack = false;
   rackIndex = 0;
@@ -2278,7 +2442,12 @@ function refresh() {
   hideReserveInfo();
   pieceLayer.clear();
   markerLayer.clear();
-  eligibleHalos.length = 0;
+  const origin = pendingAction?.from;
+  if (origin) {
+    const [x, z] = world(origin);
+    moveOriginMarker.position.set(x, (height(match.board, origin) - 1) * stackStep + 0.024, z);
+    markerLayer.add(moveOriginMarker);
+  }
   for (const [cell, stack] of Object.entries(match.board)) {
     const [x, z] = world(cell);
     stack.forEach((piece, level) => {
@@ -2286,7 +2455,7 @@ function refresh() {
       const token = new THREE.Group();
       token.position.set(x, level * stackStep, z);
       token.userData.cell = cell;
-      token.visible = cell !== heldBoardCell || level !== stack.length - 1;
+      token.visible = (cell !== heldBoardCell && cell !== origin) || level !== stack.length - 1;
       const body = new THREE.Mesh(tokenBody, material.body);
       body.position.y = 0.16;
       const rim = new THREE.Mesh(tokenRim, material.rim);
@@ -2296,6 +2465,12 @@ function refresh() {
       const glyph = new THREE.Mesh(glyphs[piece.type], material.glyph);
       glyph.position.y = 0.372;
       token.add(body, rim, face, glyph);
+      if (rimHalo) {
+        const halo = new THREE.Mesh(rimHalo, material.halo);
+        halo.raycast = () => {};
+        halo.position.y = 0.34;
+        token.add(halo);
+      }
       const dots = piece.side === 0 ? [0] : [-0.083, 0.083];
       for (const x of dots) {
         const dot = new THREE.Mesh(teamDot, material.glyph);
@@ -2319,10 +2494,7 @@ function refresh() {
     fill.position.set(x, 0.012, z);
     const edge = new THREE.Mesh(footprintRing, footprintMaterial);
     edge.position.set(x, 0.014, z);
-    const halo = new THREE.Mesh(haloGeometry, eligibleHaloMaterial);
-    halo.position.set(x, 0.017, z);
-    eligibleHalos.push(halo);
-    markerLayer.add(fill, edge, halo);
+    markerLayer.add(fill, edge);
     if (canLand && !stackHeight) {
       const landing = new THREE.Mesh(landingRing, landingMaterial);
       landing.position.set(x, 0.042, z);
@@ -2330,7 +2502,7 @@ function refresh() {
     }
   }
   for (const cell of new Set([selection?.from, selection?.source])) {
-    if (!cell) continue;
+    if (!cell || cell === origin) continue;
     const [x, z] = world(cell);
     const ring = new THREE.Mesh(selectionOutline, selectedMaterial);
     ring.position.set(x, height(match.board, cell) * stackStep + 0.031, z);
@@ -2372,7 +2544,6 @@ function refresh() {
 
 function resized() {
   if (!match) return;
-  if (composer) composer.setSize(innerWidth, innerHeight);
   const cells = Object.keys(match.board).flatMap(cell => [cell, ...neighbors(cell), ...neighbors(cell).flatMap(neighbors)]);
   const points = (cells.length ? cells : ['0,0']).map(world);
   const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
@@ -2411,6 +2582,11 @@ function clearSelection() {
 }
 
 function update(dt) {
+  if (moveAnimation) {
+    moveAnimation.elapsed += dt;
+    if (moveAnimation.elapsed >= moveAnimation.duration) commitBoardAction(moveAnimation.action);
+    return;
+  }
   if (wasPressed('help')) return openHelp();
   if ($('interface').classList.contains('drag-active')) return;
   if (wasPressed('lift')) return startLift();
@@ -2455,13 +2631,49 @@ function update(dt) {
   }
 }
 
+function drawMoveRoute(dragging) {
+  const route = moveAnimation?.route ?? (dragging ? dragRoute : pendingAction?.route);
+  routeLine.visible = state === 'playing' && !!route;
+  if (movingTile) movingTile.visible = state === 'playing' && !!moveAnimation;
+  if (!routeLine.visible) return;
+  if (shownRoute !== route) {
+    const last = route.cells.length - 1;
+    const points = route.cells.map((cell, index) => {
+      const [x, z] = world(cell);
+      const level = height(match.board, cell) - (index === 0 ? 1 : 0);
+      const lift = route.airborne && index > 0 && index < last ? 0.32 : 0;
+      return new THREE.Vector3(x, level * stackStep + lift, z);
+    });
+    routeLine.geometry.dispose();
+    routeLine.geometry = new THREE.BufferGeometry().setFromPoints(points.map(point =>
+      point.clone().add(new THREE.Vector3(0, 0.39, 0))));
+    routeLine.userData.points = points;
+    const movingSide = top(match.board[route.cells[0]]).side;
+    routeLine.material.color.copy(teamMaterials[movingSide].rim.color).lerp(new THREE.Color(PALETTE.foreground), 0.35);
+    shownRoute = route;
+  }
+  if (!movingTile?.visible) return;
+  const points = routeLine.userData.points;
+  const progress = Math.min(1, moveAnimation.elapsed / moveAnimation.duration) * (points.length - 1);
+  const index = Math.min(Math.floor(progress), points.length - 2);
+  const step = progress - index;
+  movingTile.position.copy(points[index]).lerp(points[index + 1], step);
+  movingTile.position.y += Math.sin(step * Math.PI) * (route.airborne ? 0.12 : 0.025);
+}
+
 function draw(dt) {
   elapsed += dt;
-  $('interface').hidden = state !== 'playing';
-  markerLayer.visible = state === 'playing';
-  actionPreview.visible = state === 'playing' && pendingAction !== null &&
-    !$('interface').classList.contains('drag-active');
-  cursorMesh.visible = state === 'playing' && !rack && cursor !== null;
+  const ui = $('interface');
+  const dragging = ui.classList.contains('drag-active');
+  ui.hidden = state !== 'playing';
+  ui.inert = !!moveAnimation;
+  markerLayer.visible = state === 'playing' && !moveAnimation;
+  actionPreview.visible = state === 'playing' && pendingAction !== null && !dragging && !moveAnimation;
+  lastMoveMarker.visible = state === 'playing' && !!match.board[match.lastMove] && !pendingAction &&
+    !dragging && !moveAnimation;
+  cursorMesh.visible = state === 'playing' && !rack && cursor !== null && !actionPreview.visible &&
+    !moveAnimation && !ui.classList.contains('drag-no-target');
+  drawMoveRoute(dragging);
   if (cursorMesh.visible) {
     const [x, z] = world(cursor);
     cursorMesh.position.set(x, 0.042 + height(match.board, cursor) * stackStep, z);
@@ -2471,8 +2683,10 @@ function draw(dt) {
   const lightBoard = PALETTE.mode === 'light';
   legalMaterial.opacity = (selection ? 0.135 : 0.085) + breath * 0.19;
   footprintMaterial.opacity = (lightBoard ? 0.32 : 0.16) + breath * 0.56;
-  eligibleHaloMaterial.opacity = focusHaloMaterial.opacity * (0.24 + breath * 0.65);
-  for (const halo of eligibleHalos) halo.scale.setScalar(1.04 + 0.12 * breath);
+  if (actionPreview.visible) {
+    legalMaterial.opacity *= 0.35;
+    footprintMaterial.opacity *= 0.35;
+  }
 }
 
 // =============================================================================
@@ -2551,8 +2765,7 @@ function frame() {
   const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
   camera.position.x += shakeX;
   camera.position.y += shakeY;
-  if (composer && appearance.glow > 0) composer.render();
-  else renderer.render(scene, camera);
+  renderer.render(scene, camera);
   camera.position.x -= shakeX;
   camera.position.y -= shakeY;
 }
