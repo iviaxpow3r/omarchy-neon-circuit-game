@@ -68,13 +68,58 @@
   .icon-button[data-tooltip]:is(:hover, :focus-visible)::after { opacity: 1; visibility: visible; }
   #help > div { box-sizing: border-box; width: min(840px, calc(100vw - 24px)); max-width: none; max-height: 92dvh;
     overflow: auto; overscroll-behavior: contain; text-align: left; padding: clamp(14px, 3.4vw, 26px); background: var(--background); }
+  #help > div:focus { outline: none; }
   .rules-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center;
     justify-content: space-between; gap: 10px; padding-bottom: 4px; background: var(--background); }
   #help h1 { font-size: clamp(25px, 4vw, 37px); margin: 0; }
   .rules-intro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-  .rules-intro div { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; background: var(--panel); }
+  .rule-card { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: 9px;
+    padding: 9px 11px; background: var(--panel); }
+  .rule-card header { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 56px; }
+  .rule-visual { position: relative; display: block; width: 68px; height: 54px; flex: none; }
+  .rule-hex { position: absolute; left: var(--x); top: var(--y); width: 16px; height: 18px;
+    display: grid; place-items: center; transform: translate(-50%, -50%);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: var(--tile-rim); color: var(--tile-ink); font: 750 9px ui-monospace, monospace; }
+  .rule-hex::before { content: ''; position: absolute; inset: 1px; clip-path: inherit; background: var(--tile-face); }
+  .rule-hex > span, .rule-hex .piece-glyph { position: relative; }
+  .rule-hex .piece-glyph { width: 12px; height: 12px; }
+  .rule-hex.side-0 { --tile-face: var(--demo-team-0-face); --tile-rim: var(--demo-team-0-rim); --tile-ink: var(--demo-team-0-ink); }
+  .rule-hex.side-1 { --tile-face: var(--demo-team-1-face); --tile-rim: var(--demo-team-1-rim); --tile-ink: var(--demo-team-1-ink); }
+  .rule-hex.target { --tile-rim: var(--accent-ink); --tile-face: var(--background); --tile-ink: var(--foreground); }
+  .rule-deadline { flex: none; font: 700 10px ui-monospace, monospace; color: var(--foreground);
+    border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  .rule-deadline b { color: var(--accent-ink); }
   .rules-intro h2, .pieces-heading { margin: 0; color: var(--accent-ink); font-size: 14px; }
   #help .rules-intro p { margin: 4px 0 0; font-size: 12px; line-height: 1.45; }
+  .board-rule { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px;
+    padding: 8px 10px; border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: 8px; background: var(--panel); }
+  .board-rule h2 { margin: 0; font-size: 13px; }
+  #help .board-rule p { margin: 3px 0 0; font-size: 12px; line-height: 1.4; }
+  #circuit-example { display: flex; align-items: center; gap: 3px; color: var(--accent-ink); flex: none; }
+  #circuit-example .rule-visual { width: 66px; height: 24px; transform: none; }
+  #circuit-example .rule-hex { top: 12px; }
+  .rule-hex.gap { --tile-rim: var(--red); --tile-face: var(--panel); --tile-ink: var(--foreground); }
+  .rule-hex.support { --tile-rim: var(--line); --tile-face: var(--muted); --tile-ink: var(--foreground); }
+  #slide-examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; flex: none; }
+  #slide-examples figure { display: grid; justify-items: center; gap: 1px; margin: 0; min-width: 84px;
+    padding: 3px 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--background); }
+  #slide-examples .rule-visual { height: 51px; transform: none; }
+  #slide-examples figcaption { font-size: 11px; color: var(--foreground); }
+  .gap-mover { z-index: 1; animation: slide-through 3.2s ease-in-out infinite; }
+  .gap-blocked .gap-mover { animation-name: slide-stuck; }
+  @keyframes slide-through {
+    0%, 18% { translate: 0; }
+    43%, 76% { translate: var(--slide-distance); }
+    92%, 100% { translate: 0; }
+  }
+  @keyframes slide-stuck {
+    0%, 18% { translate: 0; }
+    31%, 42% { translate: calc(var(--slide-distance) * 0.25); }
+    55%, 100% { translate: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .gap-mover { animation: none; } }
+  @media (max-width: 520px) { .board-rule { align-items: flex-start; flex-direction: column; } }
   .pieces-heading { margin-top: 16px; }
   .rules-controls { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px;
     background: var(--panel); font-size: 12px; }
@@ -84,6 +129,9 @@
   .rules-controls kbd { color: var(--accent-ink); font: 650 11px ui-monospace, monospace; }
   @media (max-width: 520px) {
     .rules-intro, .rules-controls ul { grid-template-columns: 1fr; }
+    .rule-card { grid-template-rows: auto; }
+    .rule-card header { min-height: 36px; }
+    .rule-visual { height: 44px; transform: scale(0.84); transform-origin: right top; }
   }
   @media (max-width: 440px) {
     .mode-button { min-height: 54px; padding: 5px 7px; gap: 5px; }
@@ -94,8 +142,46 @@
   #interface button { pointer-events: auto; }
   .match-head { position: absolute; top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .match-head strong { display: block; font-size: clamp(19px, 3vw, 32px); line-height: 1; font-weight: 800; letter-spacing: -0.055em; }
+  .turn-panel { position: absolute; top: 58px; left: 20px; width: max-content;
+    max-width: calc(100vw - 40px); display: grid; justify-items: start; gap: 5px; }
+  .turn-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  #turn-count { color: var(--foreground); font-size: 12px; }
+  #core-deadline { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--panel); color: var(--foreground); font-size: 11px; font-weight: 750; }
+  #core-lock { color: var(--foreground); font-size: 11px; }
+  #opening-guide { position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+    box-sizing: border-box; width: max-content; max-width: calc(100vw - 380px); margin: 0; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--foreground);
+    font-size: 13px; font-weight: 650; text-align: center; }
+  #interface.viewing-history #opening-guide { visibility: hidden; }
+  #turn-history { pointer-events: auto; position: relative; color: var(--foreground); font-size: 12px; }
+  #turn-history summary { cursor: pointer; padding: 3px 6px; }
+  #turn-history ol { position: absolute; top: 100%; left: 0; z-index: 3;
+    width: min(265px, calc(100vw - 40px)); box-sizing: border-box; margin: 4px 0 0; padding: 4px;
+    max-height: min(50dvh, 320px); overflow: auto; list-style: none; text-align: left; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 9px; box-shadow: 0 6px 20px #0003; }
+  #turn-history .history-entry { display: grid; grid-template-columns: 3ch 1fr; gap: 6px; width: 100%; box-sizing: border-box;
+    padding: 5px; text-align: left; border-color: transparent; font-size: inherit; }
+  #turn-history li > button:is(:hover, :focus-visible) { border-color: var(--accent); }
+  #turn-history li + li { border-top: 1px solid var(--line); }
+  .history-number { font: 700 11px ui-monospace, monospace; color: var(--accent-ink); align-self: center; }
+  #hex-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #hex-labels span { position: absolute; top: 0; left: 0; padding: 1px 3px; border-radius: 3px;
+    background: var(--background); color: var(--foreground); white-space: nowrap;
+    font: 700 clamp(8px, 1vw, 10px) ui-monospace, monospace; }
+  #hex-labels .tile-coordinate { padding: 0; background: transparent; color: var(--coordinate-ink);
+    font-size: clamp(7px, 0.75vw, 9px); letter-spacing: -0.035em;
+    -webkit-text-stroke: 1.5px var(--coordinate-face); paint-order: stroke fill; }
+  #hex-labels .coordinate-badge { z-index: 1; padding: 1px 3px; color: var(--coordinate-ink); background: var(--coordinate-face);
+    -webkit-text-stroke: 0; letter-spacing: normal;
+    border: 1px solid var(--coordinate-rim); border-radius: 4px; font-size: var(--badge-size, 11px); }
+  @media (max-width: 660px) {
+    .turn-panel { top: 62px; }
+    .turn-panel #turn { padding-block: 3px; }
+    #opening-guide { top: 166px; max-width: calc(100vw - 40px); font-size: 12px; }
+  }
   #turn {
-    display: inline-flex; align-items: center; gap: 7px; margin-top: 9px; padding: 5px 9px;
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px;
     border: 1px solid var(--active-tile-rim); border-radius: 7px;
     color: var(--active-tile-ink); background: var(--active-tile-face);
     box-shadow: 0 0 var(--selection-glow, 0px) color-mix(in srgb, var(--active-tile-rim) 40%, transparent);
@@ -104,6 +190,7 @@
   #turn::before { content: ''; width: 10px; height: 11px; flex: none; background: currentColor;
     clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); }
   .console { position: absolute; left: 50%; bottom: clamp(9px, 3vh, 25px); transform: translateX(-50%); max-width: calc(100vw - 16px); width: max-content; text-align: center; }
+  #interface.viewing-history .console { visibility: hidden; }
   .status-line { min-height: 30px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; }
   .status-line button { padding: 3px 8px; }
   #confirm-action {
@@ -244,7 +331,8 @@
     display: flex; flex-direction: column; min-width: 0; min-height: 286px;
     padding: clamp(9px, 2vw, 14px); background: var(--panel); border: 1px solid var(--line); border-radius: 9px;
   }
-  #rule-preview h2 { margin: 0; color: var(--accent-ink); font-size: clamp(15px, 3vw, 21px); }
+  #rule-preview h2 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent-ink); font-size: clamp(15px, 3vw, 21px); }
+  #rule-preview h2 .piece-glyph { width: 22px; height: 22px; }
   #rule-preview p { margin: 5px 0 9px; font-size: clamp(12px, 1.8vw, 14px); line-height: 1.4; }
   #rule-preview .movement-examples { flex: 1; min-height: 154px; }
   #rule-preview .echo-examples { flex: none; }
@@ -354,7 +442,18 @@
 </svg>
 <div id="hud" hidden><span id="score">0</span><span id="best"></span></div>
 <div id="interface" hidden>
-  <div class="match-head"><div><strong>Neon Circuit</strong><span id="turn" role="status"></span></div><div class="head-actions"><button type="button" class="icon-button" id="rules" aria-label="Rules" data-tooltip="Rules"><svg class="ui-icon" aria-hidden="true"><use href="#icon-rules"/></svg></button><button type="button" class="icon-button" data-settings aria-label="Settings" data-tooltip="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg></button></div></div>
+  <div id="hex-labels" hidden aria-hidden="true"></div>
+  <div class="match-head"><strong>Neon Circuit</strong><div class="head-actions"><button type="button" class="icon-button" id="rules" aria-label="Rules" data-tooltip="Rules"><svg class="ui-icon" aria-hidden="true"><use href="#icon-rules"/></svg></button><button type="button" class="icon-button" data-settings aria-label="Settings" data-tooltip="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"/></svg></button></div></div>
+  <p id="opening-guide" role="status" hidden></p>
+  <section class="turn-panel" aria-label="Turn tracker">
+    <div class="turn-heading"><span id="turn-count"></span><span id="turn" role="status"></span></div>
+    <span id="core-deadline" title="Your Core must be placed by your fourth turn."></span>
+    <span id="core-lock">Moves locked until Core is placed</span>
+    <details id="turn-history" hidden>
+      <summary>Recent turns</summary>
+      <ol id="history-entries" aria-label="Last eight turns, newest first"></ol>
+    </details>
+  </section>
   <div class="console">
     <div class="status-line"><span id="status" role="status"></span><button id="lift" hidden>Lift · L</button><button id="confirm-action" class="primary" hidden>Confirm · Space</button><button id="clear" hidden>Clear</button><button id="pass" hidden>Pass</button></div>
     <div id="reserve" aria-label="Piece reserves"></div>
@@ -371,7 +470,7 @@
     <path d="M50 28 69 39v22L50 72 31 61V39Z M50 42l7 4v8l-7 4-7-4v-8Z"/>
   </svg>
   <h1>NEON CIRCUIT</h1>
-  <p>Surround the opposing Core, against a friend or the computer.</p>
+  <p>Fill all six hexes around the opposing Core to win.</p>
   <div class="modes">
     <div class="mode-option">
       <button class="primary mode-button" id="play"><svg class="ui-icon" aria-hidden="true"><use href="#icon-local"/></svg><span id="start-label">Two players</span><kbd>Space</kbd></button>
@@ -397,15 +496,35 @@
   <div class="screen-actions"><button class="primary" id="again">Play again · Space</button></div>
 </div></div>
 
-<div id="help" class="screen"><div>
+<div id="help" class="screen"><div id="rules-sheet" tabindex="-1">
   <header class="rules-head">
     <h1>How to play</h1>
     <button type="button" class="icon-button" id="close-help" aria-label="Close" data-tooltip="Close"><svg class="ui-icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
   </header>
   <div class="rules-intro">
-    <div><h2>Surround the Core</h2><p>Fill all six hexes around the opposing Core with pieces from either side. Surrounding both Cores is a draw.</p></div>
-    <div><h2>Deploy a piece</h2><p>After your first turn, place beside your exposed pieces and away from your opponent’s. Deploy your Core by your fourth turn.</p></div>
-    <div><h2>Move a piece</h2><p>Once your Core is down, deploy or move one piece per turn. Keep the circuit connected and slide ground pieces through open gaps.</p></div>
+    <article class="rule-card">
+      <header><h2>How to win</h2><span id="rule-win-visual" class="rule-visual" aria-hidden="true"></span></header>
+      <p>Fill all six hexes around the opposing Core. Pieces from either side count. If both Cores are surrounded on the same turn, it’s a draw.</p>
+    </article>
+    <article class="rule-card">
+      <header><h2>First placements</h2><span id="rule-open-visual" class="rule-visual" aria-hidden="true"></span></header>
+      <p>Player 1 places any piece. Player 2 places any piece next to it. After that, new pieces must touch your side only. On a stack, the top piece counts.</p>
+    </article>
+    <article class="rule-card">
+      <header><h2>On your turn</h2><span class="rule-deadline" aria-hidden="true">Core due by <b>4</b></span></header>
+      <p>Place one piece per turn. Your Core must be placed by your fourth turn. Once your Core is down, you can move a piece instead. If you have no legal play, pass.</p>
+    </article>
+  </div>
+  <div class="board-rule">
+    <div><h2>Don’t break the circuit</h2><p>Before moving a piece, imagine lifting it out. The remaining pieces must still form one connected group, even during a jump.</p></div>
+    <span id="circuit-example" role="img" aria-label="Three connected pieces. Removing the bridge piece would split them into two groups."></span>
+  </div>
+  <div class="board-rule">
+    <div><h2>Slide through an open gap</h2><p>A ground piece slides into an empty hex along the edge of the circuit. One side of the gap must be open. If both sides are occupied, the piece gets stuck.</p></div>
+    <div id="slide-examples">
+      <figure><span class="rule-visual" aria-hidden="true"></span><figcaption>Open · slides through</figcaption></figure>
+      <figure class="gap-blocked"><span class="rule-visual" aria-hidden="true"></span><figcaption>Blocked · gets stuck</figcaption></figure>
+    </div>
   </div>
   <h2 class="pieces-heading" id="pieces-heading">Piece moves</h2>
   <div class="rules-layout">
@@ -443,6 +562,8 @@
   <label>Tile tint <span><input id="tile-tint" type="range" min="0" max="100"><output id="tile-tint-value" for="tile-tint"></output></span></label>
   <label>Pulse legal hexes <input id="pulse" type="checkbox"></label>
   <label>Animate moves <input id="animate-moves" type="checkbox"></label>
+  <label>Board guidance <input id="opening-hints" type="checkbox"></label>
+  <label>Hex coordinates <input id="hex-coordinates" type="checkbox"></label>
   <div class="screen-actions">
     <button id="reset-settings" type="button">Reset defaults</button>
     <form method="dialog"><button class="primary">Done</button></form>
@@ -754,7 +875,8 @@ const colorFields = ['first', 'second'];
 const gridCurve = 2.8;
 const defaultAppearance = { first: themeColor('first'), second: themeColor('second', themeColor('first')),
   firstChoice: 'theme', secondChoice: 'theme',
-  firstCustom: null, secondCustom: null, tileTint: 10, glow: 15, grid: 35, pulseLegal: true, animateMoves: true };
+  firstCustom: null, secondCustom: null, tileTint: 10, glow: 15, grid: 35,
+  pulseLegal: true, animateMoves: true, openingHints: true, hexCoordinates: false };
 const { boardStyle, ...savedAppearance } = saved.get('appearance', {});
 const appearance = { ...defaultAppearance, ...savedAppearance };
 const legacyStyles = new Map([
@@ -793,6 +915,8 @@ for (const field of ['glow', 'grid', 'tileTint']) {
 }
 appearance.pulseLegal = appearance.pulseLegal !== false;
 appearance.animateMoves = appearance.animateMoves !== false;
+appearance.openingHints = appearance.openingHints !== false;
+appearance.hexCoordinates = appearance.hexCoordinates === true;
 const key = (q, r) => [q, r].join(',');
 const coords = cell => cell.split(',').map(Number);
 const neighbor = (cell, direction) => {
@@ -803,7 +927,7 @@ const neighbor = (cell, direction) => {
 const neighbors = cell => directions.map((_, i) => neighbor(cell, i));
 const top = stack => stack?.at(-1);
 const height = (layout, cell) => layout[cell]?.length ?? 0;
-const fresh = (mode = 'local') => ({ board: {}, turn: 0, turns: [0, 0], passes: 0, mode });
+const fresh = (mode = 'local') => ({ board: {}, turn: 0, turns: [0, 0], passes: 0, history: [], mode });
 const saveSlot = mode => mode === 'computer' ? 'computer-state' : 'state';
 const computer = { search: null, wait: 0 };
 let match = fresh(), cursor = '0,0', selection, pendingAction = null, heldBoardCell = null, destinations = [], selectableCells = new Set(), rack = false, rackIndex = 0;
@@ -812,7 +936,8 @@ let tokenBody, tokenRim, tokenFace, rimHalo, teamDot, glyphs, teamMaterials;
 let legalTile, footprintRing, landingRing, selectionOutline, haloGeometry;
 let actionPreview, actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph;
 let actionPreviewOutline, actionPreviewHalo, lastMoveMarker, moveOriginMarker;
-let routeLine, routeStroke, routeOrb, movingTile, moveAnimation, shownRoute, dragRoute;
+let routeLine, routeStroke, routeOrb, movingTile, moveAnimation, shownRoute, dragRoute, historyReplay, replayBoard, replayHiddenCell;
+let hexLabels = [], coordinateHover = null, coordinatesUseCursor = false;
 let legalMaterial, footprintMaterial, landingMaterial, focusMaterial, selectedMaterial, focusHaloMaterial, selectedHaloMaterial;
 let elapsed = 0, reserveInfo = null;
 const reduceBoardMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1154,24 +1279,27 @@ function moveRoute(action) {
     : pieceMoves(match.board, action.from, action.to);
 }
 
+function setMovingTile(tile) {
+  if (!movingTile) {
+    movingTile = new THREE.Group();
+    for (const mesh of [actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph]) {
+      movingTile.add(mesh.clone());
+    }
+    movingTile.visible = false;
+    scene.add(movingTile);
+  }
+  const material = teamMaterials[tile.side];
+  for (const [index, part] of ['body', 'rim', 'face', 'glyph'].entries()) {
+    movingTile.children[index].material = material[part];
+  }
+  movingTile.children[3].geometry = glyphs[tile.type];
+}
+
 function playBoardAction(action) {
+  historyReplay = null;
   const route = action.route ?? moveRoute(action);
   if (route && appearance.animateMoves && !reduceBoardMotion.matches) {
-    if (!movingTile) {
-      movingTile = new THREE.Group();
-      for (const mesh of [actionPreviewBody, actionPreviewRim, actionPreviewFace, actionPreviewGlyph]) {
-        movingTile.add(mesh.clone());
-      }
-      movingTile.visible = false;
-      scene.add(movingTile);
-    }
-    const tile = actionTile(action);
-    const material = teamMaterials[tile.side];
-    movingTile.children[0].material = material.body;
-    movingTile.children[1].material = material.rim;
-    movingTile.children[2].material = material.face;
-    movingTile.children[3].material = material.glyph;
-    movingTile.children[3].geometry = glyphs[tile.type];
+    setMovingTile(actionTile(action));
     moveAnimation = { action, route, elapsed: 0, duration: Math.min(0.9, 0.22 + 0.1 * route.cells.length) };
     heldBoardCell = action.from;
     refresh();
@@ -1181,12 +1309,17 @@ function playBoardAction(action) {
 }
 
 function commitBoardAction(action) {
+  const route = moveAnimation?.route ?? action.route ?? moveRoute(action);
+  const tile = actionTile(action);
+  const cells = route?.cells ?? [action.to];
+  const replay = { cells, airborne: !!route?.airborne, side: tile.side,
+    levels: cells.map((cell, index) => height(match.board, cell) - (action.from && index === 0 ? 1 : 0)) };
   moveAnimation = null;
   heldBoardCell = null;
   match.board = boardAfter(match, action);
   match.lastMove = action.to;
   match.lifted = action.lift ? action.to : null;
-  finishTurn(false);
+  finishTurn(false, action, replay);
 }
 
 function playerName(side) {
@@ -1242,7 +1375,7 @@ function evaluateComputerBoard(board) {
     return { terminal: true, score: (Number(crowding[0] === 6) - Number(crowding[1] === 6)) * 10000 };
   }
 
-  const pressure = [0, 0, 2, 6, 15, 38];
+  const pressure = [0, 0, 2, 6, 16, 42];
   let score = pressure[crowding[0]] - 1.18 * pressure[crowding[1]];
   score += 1.5 * (deployed[1] - deployed[0]);
   score += 0.45 * (activePieces[1].length - activePieces[0].length);
@@ -1260,7 +1393,12 @@ function evaluateComputerBoard(board) {
       const distance = Math.max(Math.abs(cq - q), Math.abs(cr - r), Math.abs(cq + cr - q - r));
       score += advantage * Math.max(0, 3 - distance) * 0.8;
     }
-    if (top(board[opposingCore]).side === side) score += advantage * 6;
+    const opposingPressure = crowding[1 - side];
+    if (top(board[opposingCore]).side === side) {
+      score += advantage * (6 + opposingPressure * 2);
+    } else if (opposingPressure >= 4 && !pieceMoves(board, opposingCore).length) {
+      score += advantage * (opposingPressure === 5 ? 15 : 8);
+    }
   }
   return { terminal: false, score };
 }
@@ -1275,24 +1413,34 @@ function* chooseComputerAction(position) {
     yield;
   }
 
-  // Compare likely candidates against the opponent's strongest immediate reply.
+  // Check the strongest-looking moves first. If the shortlist is all losing,
+  // keep looking for a defense among the quieter moves.
   candidates.sort((a, b) => b.score + b.variation - a.score - a.variation);
   let best = null, bestScore = -Infinity;
-  for (const candidate of candidates.slice(0, 8)) {
+  let bestIsSafe = false;
+  for (const [index, candidate] of candidates.entries()) {
+    if (index >= 10 && bestIsSafe) break;
+    let forcedLoss = candidate.terminal && candidate.score < 0;
     let worstReply = Infinity;
     if (!candidate.terminal) {
       for (const reply of legalActions(candidate.next)) {
-        const { score } = evaluateComputerBoard(boardAfter(candidate.next, reply));
+        const { terminal, score } = evaluateComputerBoard(boardAfter(candidate.next, reply));
         worstReply = Math.min(worstReply, score);
         yield;
-        if (0.25 * candidate.score + 0.75 * worstReply + candidate.variation <= bestScore) break;
+        if (terminal && score < 0) {
+          forcedLoss = true;
+          break;
+        }
+        if (bestIsSafe && 0.25 * candidate.score + 0.75 * worstReply + candidate.variation <= bestScore) break;
       }
     }
     if (worstReply === Infinity) worstReply = candidate.score;
     const score = 0.25 * candidate.score + 0.75 * worstReply + candidate.variation;
-    if (score > bestScore) {
+    const safe = !forcedLoss;
+    if ((safe && !bestIsSafe) || (safe === bestIsSafe && score > bestScore)) {
       best = candidate.action;
       bestScore = score;
+      bestIsSafe = safe;
     }
   }
   return best;
@@ -1303,7 +1451,8 @@ function updateComputer(dt) {
   if (computer.wait < 0.38) return;
   computer.search ??= chooseComputerAction(match);
   // Slice the search across frames so the interface stays responsive.
-  for (let i = 0; i < 6; i++) {
+  const deadline = performance.now() + 2.5;
+  for (let i = 0; i < 64 && performance.now() < deadline; i++) {
     const result = computer.search.next();
     if (!result.done) continue;
     if (result.value) playBoardAction(result.value);
@@ -1312,7 +1461,13 @@ function updateComputer(dt) {
   }
 }
 
-function finishTurn(passed) {
+function finishTurn(passed, action, replay) {
+  match.history.push({
+    number: match.turns[0] + match.turns[1] + 1,
+    side: match.turn, from: action?.from, to: action?.to,
+    type: action ? top(match.board[action.to]).type : null, lift: !!action?.lift, replay,
+  });
+  if (match.history.length > 8) match.history.shift();
   if (passed) {
     match.lastMove = null;
     match.lifted = null;
@@ -1326,6 +1481,7 @@ function finishTurn(passed) {
   destinations = [];
   notice = passed ? playerName(1 - match.turn) + ' passed.' : '';
   resetComputerTurn();
+  renderTurnHistory();
   const surrounded = Object.entries(match.board).filter(([cell, stack]) =>
     stack.some(piece => piece.type === 0) && neighbors(cell).every(adjacent => match.board[adjacent])
   ).flatMap(([, stack]) => stack.filter(piece => piece.type === 0).map(piece => piece.side));
@@ -1568,6 +1724,31 @@ function movementDiagram({ board, route, anchor, donor, mover, moverSide = 0, bl
 }
 
 function buildRules() {
+  const ruleHex = (cell, color, content = '') => {
+    const [x, z] = world(cell);
+    return `<span class="rule-hex ${color}" style="--x:${34 + x * 9.5}px;--y:${27 + z * 9.5}px">${content}</span>`;
+  };
+  const ring = neighbors('0,0');
+  $('rule-win-visual').innerHTML = ruleHex('0,0', 'side-1', symbol(0)) +
+    ring.map((cell, index) => ruleHex(cell, index % 3 === 0 ? 'side-1' : 'side-0')).join('');
+  $('rule-open-visual').innerHTML = ruleHex('0,0', 'side-0', '<span>1</span>') +
+    ring.map((cell, index) => index ? ruleHex(cell, 'target') : ruleHex(cell, 'side-1', '<span>2</span>')).join('');
+  const bridge = broken => ['-1,0', '0,0', '1,0'].map((cell, index) =>
+    ruleHex(cell, broken && index === 1 ? 'gap' : 'side-0', broken && index === 1 ? '<span>×</span>' : '')).join('');
+  $('circuit-example').innerHTML = `<span class="rule-visual">${bridge(false)}</span><span>→</span>
+    <span class="rule-visual">${bridge(true)}</span>`;
+  const gate = blocked => ['-1,0', '0,-1', '-1,1'].map(cell => ruleHex(cell, 'support')).join('') +
+    ruleHex('0,0', 'target') + ruleHex('1,-1', 'side-1') +
+    ruleHex('0,1', blocked ? 'side-1' : 'target') +
+    ruleHex('1,0', blocked ? 'gap' : 'target', blocked ? '<span>×</span>' : '<span>✓</span>') +
+    ruleHex('0,0', 'side-0 gap-mover', symbol(0));
+  $('slide-examples').style.setProperty('--slide-distance', world('1,0')[0] * 9.5 + 'px');
+  for (const [index, example] of [...$('slide-examples').querySelectorAll('.rule-visual')].entries()) {
+    example.innerHTML = gate(index === 1);
+  }
+  $('rules-sheet').addEventListener('keydown', event => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) event.stopPropagation();
+  });
   const preview = $('rule-preview');
   const list = $('rule-pieces');
   list.innerHTML = pieces.map((piece, type) =>
@@ -1579,7 +1760,7 @@ function buildRules() {
     const piece = pieces[type];
     if (shown >= 0) buttons[shown].setAttribute('aria-pressed', 'false');
     buttons[type].setAttribute('aria-pressed', 'true');
-    preview.innerHTML = `<h2 id="rule-preview-title">${piece.name}</h2><p>${piece.rule}</p>${movementPreview(type)}`;
+    preview.innerHTML = `<h2 id="rule-preview-title">${symbol(type)}${piece.name}</h2><p>${piece.rule}</p>${movementPreview(type)}`;
     preview.scrollTop = 0;
     shown = type;
   }
@@ -1821,7 +2002,7 @@ function buildAppearanceSettings() {
   buildAppearanceControls();
   dialog.addEventListener('close', resized);
   const fields = { glow: $('glow'), grid: $('grid-visibility'), tileTint: $('tile-tint'),
-    pulseLegal: $('pulse'), animateMoves: $('animate-moves') };
+    pulseLegal: $('pulse'), animateMoves: $('animate-moves'), openingHints: $('opening-hints'), hexCoordinates: $('hex-coordinates') };
   const colors = colorFields.map((field, index) => ({
     field, opponent: index ? 'first' : 'second', opponentName: 'Player ' + (2 - index),
     player: 'Player ' + (index + 1), pickerId: index ? 'color-two' : 'color-one',
@@ -1877,6 +2058,7 @@ function buildAppearanceSettings() {
     $('grid-value').value = appearance.grid + '%';
     $('tile-tint-value').value = appearance.tileTint + '%';
     applyAppearance();
+    if (appearance.hexCoordinates || hexLabels.length) updateHexLabels();
   }
   for (const { field, pickerId, presets, opponent, opponentName } of colors) {
     const trigger = $('color-trigger-' + field);
@@ -1933,6 +2115,7 @@ function buildAppearanceSettings() {
       appearance[key] = input.type === 'checkbox' ? input.checked :
         input.type === 'range' ? input.valueAsNumber : input.value;
       sync();
+      if (key === 'openingHints') updateTurnPrompt(computerTurn(), legalBoardCells());
       saved.set('appearance', appearance);
     });
   }
@@ -1953,6 +2136,7 @@ function buildAppearanceSettings() {
   $('reset-settings').addEventListener('click', () => {
     Object.assign(appearance, defaultAppearance);
     sync();
+    updateTurnPrompt(computerTurn(), legalBoardCells());
     saved.set('appearance', appearance);
     if (displayMode !== 'system') {
       saved.remove('display-mode');
@@ -2140,6 +2324,12 @@ function build() {
     </div>`).join('');
   setupReserveInput();
   setupReserveInfo();
+  $('turn-history').querySelector('summary').addEventListener('keydown', event => {
+    if (event.code === 'Space' || event.key === 'Enter') event.stopPropagation();
+  });
+  $('turn-history').addEventListener('toggle', () => {
+    if (!$('turn-history').open) historyReplay = null;
+  });
   $('pass').addEventListener('click', () => { if (state === 'playing' && !computerTurn() && !legalBoardCells().length) finishTurn(true); });
   $('lift').addEventListener('click', startLift);
   $('clear').addEventListener('click', clearSelection);
@@ -2212,6 +2402,11 @@ function setupReserveInput() {
   const canvas = renderer.domElement;
   let drag = null;
   let suppressClick = false;
+  canvas.addEventListener('pointermove', () => {
+    coordinatesUseCursor = false;
+    coordinateHover = appearance.hexCoordinates ? pointedCell() : null;
+  });
+  canvas.addEventListener('pointerleave', () => { coordinateHover = null; });
 
   function canDrop(event) {
     if (state !== 'playing' || document.elementFromPoint(event.clientX, event.clientY) !== canvas) return false;
@@ -2440,6 +2635,9 @@ function reset(mode = 'local', resume = true) {
   match = resume && !FIXED_SEED ? saved.get(saveSlot(mode), null) ?? fresh(mode) : fresh(mode);
   if (!match.board || !Array.isArray(match.turns) || ![0, 1].includes(match.turn)) match = fresh(mode);
   match.mode = mode;
+  match.history = Array.isArray(match.history) ? match.history.slice(-8) : [];
+  $('turn-history').open = false;
+  renderTurnHistory();
   resetComputerTurn();
   cursor = Object.keys(match.board)[0] ?? '0,0';
   selection = null;
@@ -2455,24 +2653,172 @@ function reset(mode = 'local', resume = true) {
   resized();
 }
 
-function refresh() {
-  hideReserveInfo();
-  pieceLayer.clear();
-  markerLayer.clear();
-  const origin = pendingAction?.from;
-  if (origin) {
-    const [x, z] = world(origin);
-    moveOriginMarker.position.set(x, (height(match.board, origin) - 1) * stackStep + 0.024, z);
-    markerLayer.add(moveOriginMarker);
+function turnPrompt(thinking, playable) {
+  if (thinking) return 'Computer is thinking…';
+  if (!playable) return 'No legal play. Pass to continue.';
+  if (notice) return notice;
+  const turn = match.turns[match.turn];
+  const hasCore = coreDeployed(match.turn);
+  if (!hasCore && turn >= 3 && !selection) return 'Place your Core this turn.';
+  if (selection) return 'Choose a highlighted hex.';
+  return hasCore ? 'Choose a reserve or a movable piece.' : 'Choose a reserve to deploy.';
+}
+
+function updateTurnPrompt(thinking, legalCells) {
+  const prompt = turnPrompt(thinking, legalCells.length > 0);
+  if ($('status').textContent !== prompt) $('status').textContent = prompt;
+  const guide = $('opening-guide');
+  const turn = match.turns[match.turn];
+  const hasCore = coreDeployed(match.turn);
+  let hint = '';
+  if (!thinking && !hasCore && turn >= 3 && legalCells.length) {
+    hint = 'Place your Core this turn.';
+  } else if (appearance.openingHints && !thinking) {
+    if (!legalCells.length) hint = 'No legal placement or move. Pass this turn.';
+    else if (turn === 0) hint = Object.keys(match.board).length === 0
+      ? 'Place any piece to get started.'
+      : 'Place any piece next to your opponent’s first piece.';
+    else if (!hasCore) hint = 'Place next to your color only. You can move pieces once your Core is down.';
+    else {
+      const canPlace = legalCells.some(cell => !match.board[cell]);
+      const canMove = legalCells.some(cell => match.board[cell]);
+      hint = canPlace && canMove ? 'Place next to your color only, or move a highlighted piece.'
+        : canPlace ? 'Place a reserve piece next to your color only.'
+        : 'Move a highlighted piece.';
+    }
   }
-  for (const [cell, stack] of Object.entries(match.board)) {
+  if (guide.textContent !== hint) guide.textContent = hint;
+  guide.hidden = !hint;
+}
+
+function updateTurnTracker(hasCore) {
+  const turnLabel = playerName(match.turn) + ' to play';
+  const shortPlayer = computerTurn() ? 'CPU' : 'P' + (match.turn + 1);
+  $('turn').textContent = shortPlayer + ' to play';
+  $('turn').setAttribute('aria-label', turnLabel);
+  $('turn-count').textContent = 'Round ' + (match.turns[match.turn] + 1);
+  $('core-deadline').hidden = hasCore;
+  $('core-lock').hidden = hasCore;
+  if (hasCore) return;
+  const remainingTurns = Math.max(0, 3 - match.turns[match.turn]);
+  $('core-deadline').textContent = remainingTurns
+    ? 'Core due in ' + remainingTurns + (remainingTurns === 1 ? ' turn' : ' turns')
+    : 'Core due now';
+}
+
+function renderTurnHistory() {
+  historyReplay = null;
+  const list = $('history-entries');
+  const rows = [];
+  const validHex = cell => typeof cell === 'string' && /^-?\d{1,3},-?\d{1,3}$/.test(cell);
+  let boardAtTurn = match.board;
+  for (const entry of match.history.slice().reverse()) {
+    if (!entry || !Number.isInteger(entry.number) || ![0, 1].includes(entry.side)) continue;
+    const row = document.createElement('li');
+    const number = document.createElement('span');
+    const text = document.createElement('span');
+    number.className = 'history-number';
+    const round = Math.ceil(entry.number / 2);
+    number.textContent = 'R' + round;
+    number.title = 'Round ' + round;
+    const piece = pieces[entry.type]?.name;
+    const playable = !!piece && validHex(entry.to);
+    const after = boardAtTurn;
+    const moved = playable && after ? top(after[entry.to]) : null;
+    if (playable) {
+      if (moved?.type === entry.type) {
+        boardAtTurn = withoutTop(after, entry.to);
+        if (validHex(entry.from)) boardAtTurn[entry.from] = [...(boardAtTurn[entry.from] ?? []), moved];
+      } else boardAtTurn = null;
+    }
+    const before = boardAtTurn;
+    const control = document.createElement(after && before ? 'button' : 'span');
+    control.className = 'history-entry';
+    text.textContent = (playerName(entry.side) === 'Computer' ? 'CPU' : 'P' + (entry.side + 1)) + ' · ' +
+      (playable ? piece + ' ' + (validHex(entry.from) ? entry.from + ' → ' : '+ ') + entry.to : 'Pass');
+    if (after && before) {
+      control.type = 'button';
+      control.setAttribute('aria-label', 'Replay round ' + round + ': ' + text.textContent);
+      const recorded = entry.replay;
+      const hasRoute = Array.isArray(recorded?.cells) && recorded.cells.length > 0 && recorded.cells.length <= 64 &&
+        recorded.cells.every(validHex) && Array.isArray(recorded.levels) &&
+        recorded.levels.length === recorded.cells.length && recorded.levels.every(level => Number.isInteger(level) && level >= 0 && level < 40);
+      const recovered = !hasRoute && playable && validHex(entry.from) && !entry.lift
+        ? pieceMoves(before, entry.from, entry.to) : null;
+      const route = hasRoute ? { ...recorded, side: moved.side } : playable ? {
+        cells: recovered?.cells ?? [entry.to], airborne: !!recovered?.airborne, side: moved.side,
+        levels: (recovered?.cells ?? [entry.to]).map(cell => height(before, cell) - (cell === entry.from ? 1 : 0)),
+      } : null;
+      const start = () => {
+        if (state !== 'playing' || moveAnimation || pendingAction || $('interface').classList.contains('drag-active')) return;
+        if (moved) setMovingTile(moved);
+        const duration = route && (!entry.from || route.cells.length > 1)
+          ? Math.min(1.3, 0.4 + 0.14 * route.cells.length) : 0;
+        historyReplay = { route, before, after, duration, started: elapsed, from: entry.from };
+      };
+      const stop = () => {
+        if (historyReplay?.after === after && historyReplay?.route === route) historyReplay = null;
+      };
+      for (const event of ['pointerenter', 'focus', 'click']) control.addEventListener(event, start);
+      for (const event of ['pointerleave', 'blur']) control.addEventListener(event, stop);
+      control.addEventListener('keydown', event => {
+        if (event.code === 'Space' || event.key === 'Enter') event.stopPropagation();
+      });
+    }
+    control.append(number, text);
+    row.append(control);
+    rows.push(row);
+  }
+  list.replaceChildren(...rows);
+  $('turn-history').hidden = rows.length === 0;
+}
+
+function updateHexLabels() {
+  const layer = $('hex-labels');
+  layer.hidden = !appearance.hexCoordinates;
+  if (layer.hidden) {
+    hexLabels = [];
+    layer.replaceChildren();
+    return;
+  }
+  const board = replayBoard ?? match.board;
+  const occupied = Object.keys(board);
+  const cells = new Set([...occupied, ...occupied.flatMap(neighbors), ...(replayBoard ? [] : selectableCells)]);
+  if (!cells.size) cells.add('0,0');
+  const preview = replayBoard ? null : pendingAction;
+  hexLabels = [...cells].map(cell => {
+    const label = document.createElement('span');
+    label.textContent = cell;
+    const [x, z] = world(cell);
+    const stack = board[cell] ?? [];
+    const lightenedSource = !replayBoard && (cell === heldBoardCell || cell === preview?.from);
+    const staged = cell === preview?.to;
+    const visibleHeight = stack.length + (staged ? 1 : lightenedSource ? -1 : 0);
+    const tile = staged ? actionTile(preview) : stack[visibleHeight - 1];
+    const lift = staged ? 0.04 : 0;
+    if (tile) {
+      const material = teamMaterials[tile.side];
+      label.className = 'tile-coordinate';
+      label.style.setProperty('--coordinate-ink', '#' + material.glyph.color.getHexString());
+      label.style.setProperty('--coordinate-face', '#' + material.face.color.getHexString());
+      label.style.setProperty('--coordinate-rim', '#' + material.rim.color.getHexString());
+    }
+    return { cell, label, occupied: !!tile,
+      point: new THREE.Vector3(x, Math.max(0, visibleHeight) * stackStep + lift, z - (tile ? 0.62 : 0)) };
+  });
+  layer.replaceChildren(...hexLabels.map(({ label }) => label));
+}
+
+function renderBoardPieces(board, hiddenCells) {
+  pieceLayer.clear();
+  for (const [cell, stack] of Object.entries(board)) {
     const [x, z] = world(cell);
     stack.forEach((piece, level) => {
       const material = teamMaterials[piece.side];
       const token = new THREE.Group();
       token.position.set(x, level * stackStep, z);
       token.userData.cell = cell;
-      token.visible = (cell !== heldBoardCell && cell !== origin) || level !== stack.length - 1;
+      token.visible = !hiddenCells.includes(cell) || level !== stack.length - 1;
       const body = new THREE.Mesh(tokenBody, material.body);
       body.position.y = 0.16;
       const rim = new THREE.Mesh(tokenRim, material.rim);
@@ -2497,9 +2843,23 @@ function refresh() {
       pieceLayer.add(token);
     });
   }
+}
+
+function refresh() {
+  hideReserveInfo();
+  replayBoard = null;
+  markerLayer.clear();
+  const origin = pendingAction?.from;
+  if (origin) {
+    const [x, z] = world(origin);
+    moveOriginMarker.position.set(x, (height(match.board, origin) - 1) * stackStep + 0.024, z);
+    markerLayer.add(moveOriginMarker);
+  }
+  renderBoardPieces(match.board, [heldBoardCell, origin]);
   const thinking = computerTurn();
   const legalCells = thinking ? [] : legalBoardCells();
   updateBoardCursor(legalCells);
+  updateHexLabels();
   for (const cell of selectableCells) {
     const [x, z] = world(cell);
     const stackHeight = height(match.board, cell);
@@ -2529,15 +2889,11 @@ function refresh() {
     markerLayer.add(ring, halo);
   }
   showTeamColor();
-  const turnLabel = playerName(match.turn) + ' to play';
-  if ($('turn').textContent !== turnLabel) $('turn').textContent = turnLabel;
-  const mandatory = !coreDeployed(match.turn) && match.turns[match.turn] >= 3;
+  const hasCore = coreDeployed(match.turn);
+  updateTurnTracker(hasCore);
+  const mandatory = !hasCore && match.turns[match.turn] >= 3;
   const playable = legalCells.length > 0;
-  $('status').textContent = thinking ? 'Computer is thinking…' : notice || (!playable ? 'No legal play. Pass to continue.' :
-    mandatory ? 'Deploy your Core this turn.' : selection ?
-      (destinations.some(cell => match.board[cell]) ? 'Click a highlighted hex or piece to move there.' : 'Choose a highlighted hex.') :
-      !Object.keys(match.board).length ? 'Choose a reserve to open the match.' :
-      coreDeployed(match.turn) ? 'Choose a reserve or a movable piece.' : 'Choose a reserve to deploy.');
+  updateTurnPrompt(thinking, legalCells);
   $('pass').hidden = thinking || playable;
   $('clear').hidden = !selection;
   $('clear').textContent = pendingAction ? 'Cancel' : 'Clear';
@@ -2561,7 +2917,8 @@ function refresh() {
 
 function resized() {
   if (!match) return;
-  const cells = Object.keys(match.board).flatMap(cell => [cell, ...neighbors(cell), ...neighbors(cell).flatMap(neighbors)]);
+  const board = replayBoard ? (historyReplay?.after ?? replayBoard) : match.board;
+  const cells = Object.keys(board).flatMap(cell => [cell, ...neighbors(cell), ...neighbors(cell).flatMap(neighbors)]);
   const points = (cells.length ? cells : ['0,0']).map(world);
   const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
@@ -2605,6 +2962,7 @@ function update(dt) {
     return;
   }
   if (wasPressed('help')) return openHelp();
+  if (historyReplay) return;
   if ($('interface').classList.contains('drag-active')) return;
   if (wasPressed('lift')) return startLift();
   if (wasPressed('inspect')) {
@@ -2633,6 +2991,7 @@ function update(dt) {
   }
   const direction = ['right', 'down', 'southwest', 'left', 'up', 'northeast'].findIndex(wasPressed);
   if (direction !== -1) {
+    coordinatesUseCursor = !rack;
     if (rack) {
       rackIndex = (rackIndex + (direction < 3 ? 1 : -1) + pieces.length) % pieces.length;
       refresh();
@@ -2666,11 +3025,11 @@ function routePoint(points, airborneHeight, progress, result) {
   return result;
 }
 
-function drawRouteStroke(route, points, airborneHeight) {
+function drawRouteStroke(route, points, airborneHeight, board) {
   routeLine.clear();
-  const sourceStack = match.board[route.cells[0]];
+  const sourceStack = board[route.cells[0]] ?? [];
   const movingPiece = top(sourceStack);
-  const palette = teamMaterials[movingPiece.side];
+  const palette = teamMaterials[route.side ?? movingPiece.side];
   const substrate = PALETTE.mode === 'light' ? lightBoardSurface() : new THREE.Color(PALETTE.background);
   const [onDark, onLight] = routeLine.userData.inks;
   onDark.contrast.color.set('#17191f');
@@ -2678,7 +3037,7 @@ function drawRouteStroke(route, points, airborneHeight) {
   onLight.contrast.color.set('#ffffff');
   onLight.color.color.copy(palette.rim.color).lerp(new THREE.Color('#000000'), 0.82);
   const inks = route.cells.map((cell, index) => {
-    const stack = match.board[cell];
+    const stack = board[cell];
     const piece = index === 0 ? sourceStack.at(-2) :
       index === route.cells.length - 1 && pendingAction ? movingPiece : top(stack);
     const surface = piece ? teamMaterials[piece.side].face.color : substrate;
@@ -2710,24 +3069,46 @@ function drawRouteStroke(route, points, airborneHeight) {
   return inks;
 }
 
-function drawMoveRoute(dragging) {
-  const route = moveAnimation?.route ?? (dragging ? dragRoute : pendingAction?.route);
-  routeLine.visible = state === 'playing' && !!route;
+function showReplayBoard(replay, progress) {
+  const board = replay ? (progress < 1 ? replay.before : replay.after) : null;
+  const hidden = replay && progress < 1 ? replay.from : null;
+  if (replayBoard === board && replayHiddenCell === hidden) return;
+  replayBoard = board;
+  replayHiddenCell = hidden;
+  renderBoardPieces(board ?? match.board, replay ? [hidden] : [heldBoardCell, pendingAction?.from]);
+  updateHexLabels();
+  resized();
+}
+
+function drawMoveRoute(dragging, replay, replayProgress) {
+  const route = moveAnimation?.route ?? (dragging ? dragRoute : pendingAction?.route ?? replay?.route);
+  const onBoard = state === 'playing' && !!route;
+  routeLine.visible = onBoard && route.cells.length > 1;
   routeOrb.visible = routeLine.visible;
-  if (movingTile) movingTile.visible = state === 'playing' && !!moveAnimation;
+  if (movingTile) {
+    movingTile.visible = onBoard && !!(moveAnimation || (replay && replayProgress < 1));
+  }
+  if (movingTile?.visible && replay && route.cells.length === 1) {
+    const [x, z] = world(route.cells[0]);
+    const height = route.levels[0] * stackStep;
+    movingTile.position.set(x, height + 0.78 * (1 - replayProgress) ** 2, z);
+  }
   if (!routeLine.visible) return;
   if (shownRoute !== route) {
     const points = route.cells.map((cell, index) => {
       const [x, z] = world(cell);
-      const level = height(match.board, cell) - (index === 0 ? 1 : 0);
+      const level = route.levels?.[index] ?? (height(match.board, cell) - (index === 0 ? 1 : 0));
       return new THREE.Vector3(x, level * stackStep, z);
     });
     const airborneHeight = route.airborne
       ? 0.82 + Math.max(0, Math.max(...points.map(point => point.y)) - Math.min(points[0].y, points.at(-1).y))
       : 0;
     const previous = routeLine.userData.path;
-    const startedAt = previous?.route === route ? previous.startedAt : elapsed;
-    routeLine.userData.path = { route, points, airborneHeight, startedAt, inks: drawRouteStroke(route, points, airborneHeight) };
+    const startedAt = replay?.started ?? (previous?.route === route ? previous.startedAt : elapsed);
+    routeLine.userData.path = {
+      route, points, airborneHeight, startedAt,
+      inks: drawRouteStroke(route, points, airborneHeight, replay?.before ?? match.board),
+    };
     shownRoute = route;
   }
   const { points, airborneHeight, inks, startedAt } = routeLine.userData.path;
@@ -2736,9 +3117,11 @@ function drawMoveRoute(dragging) {
   const travelTime = Math.min(2.2, 0.68 + 0.19 * (points.length - 1));
   const age = elapsed - startedAt;
   const pass = Math.min(1, (age % (travelTime + 0.22)) / travelTime);
-  const directionPosition = moveAnimation ? Math.min(0.9, progress + 0.14) :
+  const directionPosition = replay ? Math.min(0.9, replayProgress + 0.14) :
+    moveAnimation ? Math.min(0.9, progress + 0.14) :
     canAnimate ? 0.1 + pass * 0.8 : 0.76;
-  const envelope = moveAnimation ? 1 - THREE.MathUtils.smoothstep(progress, 0.72, 1) :
+  const envelope = replay ? 1 - THREE.MathUtils.smoothstep(replayProgress, 0.72, 1) :
+    moveAnimation ? 1 - THREE.MathUtils.smoothstep(progress, 0.72, 1) :
     canAnimate ? THREE.MathUtils.smoothstep(pass, 0, 0.11) *
       (1 - THREE.MathUtils.smoothstep(pass, 0.82, 1)) : 1;
   routeOrb.visible = envelope > 0.02;
@@ -2755,22 +3138,41 @@ function drawMoveRoute(dragging) {
   border.material = ink.contrast;
   core.material = ink.color;
   if (!movingTile?.visible) return;
-  routePoint(points, airborneHeight, progress, movingTile.position);
+  routePoint(points, airborneHeight, replay ? replayProgress : progress, movingTile.position);
 }
 
 function draw(dt) {
   elapsed += dt;
   const ui = $('interface');
   const dragging = ui.classList.contains('drag-active');
+  const replay = state === 'playing' && !dragging && !moveAnimation && !pendingAction ? historyReplay : null;
+  const replayProgress = replay?.duration && appearance.animateMoves && !reduceBoardMotion.matches
+    ? Math.min(1, (elapsed - replay.started) / replay.duration) : 1;
+  showReplayBoard(replay, replayProgress);
+  ui.classList.toggle('viewing-history', !!replay);
   ui.hidden = state !== 'playing';
   ui.inert = !!moveAnimation;
-  markerLayer.visible = state === 'playing' && !moveAnimation;
+  const projected = new THREE.Vector3();
+  const coordinateCell = coordinatesUseCursor ? cursor : coordinateHover;
+  for (const { cell, label, occupied, point } of hexLabels) {
+    const badge = occupied && !dragging && !replay && cell === coordinateCell;
+    if (badge) {
+      const left = projected.copy(point).setX(point.x - 0.48).project(camera).x;
+      const right = projected.copy(point).setX(point.x + 0.48).project(camera).x;
+      const width = Math.abs(right - left) * innerWidth / 2;
+      label.style.setProperty('--badge-size', THREE.MathUtils.clamp((width - 8) / (0.62 * cell.length), 7, 12) + 'px');
+    }
+    if (occupied) label.classList.toggle('coordinate-badge', badge);
+    projected.copy(point).project(camera);
+    label.style.transform = `translate(${(projected.x + 1) * innerWidth / 2}px, ${(1 - projected.y) * innerHeight / 2}px) translate(-50%, ${badge ? '-4px' : '-50%'})`;
+  }
+  markerLayer.visible = state === 'playing' && !moveAnimation && !replay;
   actionPreview.visible = state === 'playing' && pendingAction !== null && !dragging && !moveAnimation;
   lastMoveMarker.visible = state === 'playing' && !!match.board[match.lastMove] && !pendingAction &&
-    !dragging && !moveAnimation;
+    !dragging && !moveAnimation && !replay;
   cursorMesh.visible = state === 'playing' && !rack && cursor !== null && !actionPreview.visible &&
-    !moveAnimation && !ui.classList.contains('drag-no-target');
-  drawMoveRoute(dragging);
+    !moveAnimation && !replay && !ui.classList.contains('drag-no-target');
+  drawMoveRoute(dragging, replay, replayProgress);
   if (cursorMesh.visible) {
     const [x, z] = world(cursor);
     cursorMesh.position.set(x, 0.042 + height(match.board, cursor) * stackStep, z);
@@ -2795,6 +3197,7 @@ function show(next) {
   if (next !== 'playing') hideReserveInfo();
   state = next;
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+  if (next === 'help') $('rules-sheet').focus({ preventScroll: true });
 }
 
 function startRound(mode = state === 'title' ? 'local' : match.mode, resume = state === 'title') {
